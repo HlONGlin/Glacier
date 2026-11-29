@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/HlONGlin/Glacier/releases/tag/v2.03">下载 Android 版 v2.03</a>
+  <a href="https://github.com/HlONGlin/Glacier/releases/tag/v2.04">下载 Android 版 v2.04</a>
   &nbsp;·&nbsp; Flutter 项目
 </p>
 
@@ -19,11 +19,11 @@ Glacier 是一款以 Android 为主要目标平台的媒体浏览与播放应用
 
 | 设备架构 | APK |
 | --- | --- |
-| ARM 64 位 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.03/app-arm64-v8a-release.apk) |
-| ARM 32 位 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.03/app-armeabi-v7a-release.apk) |
-| x86_64 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.03/app-x86_64-release.apk) |
+| ARM 64 位 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.04/app-arm64-v8a-release.apk) |
+| ARM 32 位 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.04/app-armeabi-v7a-release.apk) |
+| x86_64 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.04/app-x86_64-release.apk) |
 
-查看[完整发布说明](https://github.com/HlONGlin/Glacier/releases/tag/v2.03)。
+查看[完整发布说明](https://github.com/HlONGlin/Glacier/releases/tag/v2.04)。
 
 ## 应用截图
 
