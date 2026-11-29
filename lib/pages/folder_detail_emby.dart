@@ -66,8 +66,7 @@ extension _FolderDetailEmby on _FolderDetailPageState {
   }
 
   Future<Map<String, EmbyAccount>> _loadEmbyAccountsMap() async {
-    final list = await EmbyStore.load();
-    return {for (final a in list) a.id: a};
+    return loadPageEmbyAccountsMapShared();
   }
 
   Future<void> _openEmbyItem(Entry e, {List<Entry>? pool}) async {
@@ -288,7 +287,7 @@ extension _FolderDetailEmby on _FolderDetailPageState {
           return out;
         }
 
-        final items = await client.listFavorites();
+        final items = await client.listFavorites(lightweight: true);
         if (items.isEmpty) {
           out.add(
             Entry(
@@ -315,7 +314,10 @@ extension _FolderDetailEmby on _FolderDetailPageState {
         final parentId = path.substring('view:'.length).trim();
         if (parentId.isEmpty) return out;
 
-        final children = await client.listChildren(parentId: parentId);
+        final children = await client.listChildren(
+          parentId: parentId,
+          lightweight: true,
+        );
         final entries = children.map(entryFor).toList(growable: false);
         out.addAll(entries);
         sortEmbyOut();
@@ -323,7 +325,7 @@ extension _FolderDetailEmby on _FolderDetailPageState {
         return out;
       }
 
-      final items = await client.listFavorites();
+      final items = await client.listFavorites(lightweight: true);
       final entries = items.map(entryFor).toList(growable: false);
       out.addAll(entries);
       sortEmbyOut();

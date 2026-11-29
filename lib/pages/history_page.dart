@@ -34,8 +34,8 @@ class _HistoryInteractiveCardState extends State<_HistoryInteractiveCard> {
         borderRadius: widget.borderRadius,
         onTap: widget.onTap,
         onHighlightChanged: _setPressed,
-        splashColor: Colors.white.withValues(alpha: 0.08),
-        highlightColor: Colors.white.withValues(alpha: 0.03),
+        splashColor: AppThemeColors.splash,
+        highlightColor: AppThemeColors.highlight,
         child: widget.child,
       ),
     );
@@ -314,7 +314,7 @@ class _HistoryPageState extends State<HistoryPage> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _kDarkStatusBarStyle,
+      value: AppThemeColors.statusBarStyle,
       child: Scaffold(
         appBar: GlassAppBar(
           title: const Text('历史记录'),

@@ -109,21 +109,163 @@ Future<T?> showAdaptivePanel<T>({
 }
 
 /// iOS-like glass UI kit (minimal animation, focus on consistency)
+class AppThemePalette {
+  final Brightness brightness;
+  final Color seed;
+  final Color bg;
+  final Color text;
+  final Color subtext;
+  final Color glass;
+  final Color glassBorder;
+  final Color divider;
+  final Color chipBackground;
+  final Color buttonBackground;
+  final Color control;
+  final Color controlBorder;
+  final Color appBarTint;
+  final Color appBarDivider;
+  final Color selectionBar;
+  final Color shadow;
+  final Color placeholder;
+  final Color skeletonBorder;
+  final Color splash;
+  final Color highlight;
+  final List<Color> backgroundGradient;
+  final List<Color> skeletonGradient;
+  final SystemUiOverlayStyle statusBarStyle;
+
+  const AppThemePalette({
+    required this.brightness,
+    required this.seed,
+    required this.bg,
+    required this.text,
+    required this.subtext,
+    required this.glass,
+    required this.glassBorder,
+    required this.divider,
+    required this.chipBackground,
+    required this.buttonBackground,
+    required this.control,
+    required this.controlBorder,
+    required this.appBarTint,
+    required this.appBarDivider,
+    required this.selectionBar,
+    required this.shadow,
+    required this.placeholder,
+    required this.skeletonBorder,
+    required this.splash,
+    required this.highlight,
+    required this.backgroundGradient,
+    required this.skeletonGradient,
+    required this.statusBarStyle,
+  });
+
+  bool get isDark => brightness == Brightness.dark;
+}
+
+class AppThemePalettes {
+  static const AppThemePalette glacierLight = AppThemePalette(
+    brightness: Brightness.light,
+    seed: Color(0xFF0E7490),
+    bg: Color(0xFFF3F7FB),
+    text: Color(0xFF111827),
+    subtext: Color(0xFF64748B),
+    glass: Color(0xCCFFFFFF),
+    glassBorder: Color(0x33FFFFFF),
+    divider: Color(0x1A000000),
+    chipBackground: Color(0xFFE3EAF2),
+    buttonBackground: Color(0xFFD5E1EE),
+    control: Color(0xD1FFFFFF),
+    controlBorder: Color(0x14000000),
+    appBarTint: Color(0xFFFFFFFF),
+    appBarDivider: Color(0x0F000000),
+    selectionBar: Color(0xF2FFFFFF),
+    shadow: Color(0x0F000000),
+    placeholder: Color(0x14000000),
+    skeletonBorder: Color(0xB8FFFFFF),
+    splash: Color(0x14000000),
+    highlight: Color(0x08000000),
+    backgroundGradient: <Color>[
+      Color(0xFFF7F6FF),
+      Color(0xFFEFF4FF),
+      Color(0xFFF6FBFF),
+    ],
+    skeletonGradient: <Color>[
+      Color(0xFFE9EEF6),
+      Color(0xFFF2F5FA),
+    ],
+    statusBarStyle: SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+    ),
+  );
+
+  static const AppThemePalette glacierDark = AppThemePalette(
+    brightness: Brightness.dark,
+    seed: Color(0xFF0E7490),
+    bg: Color(0xFF080B10),
+    text: Color(0xFFE7EDF2),
+    subtext: Color(0xFF9AA6B2),
+    glass: Color(0xFF11161E),
+    glassBorder: Color(0x66374452),
+    divider: Color(0x55313B47),
+    chipBackground: Color(0xFF202833),
+    buttonBackground: Color(0xFF2B394A),
+    control: Color(0xFF11161E),
+    controlBorder: Color(0x66374452),
+    appBarTint: Color(0xFF11161E),
+    appBarDivider: Color(0x55313B47),
+    selectionBar: Color(0xFF11161E),
+    shadow: Color(0x4D000000),
+    placeholder: Color(0xFF1A212B),
+    skeletonBorder: Color(0x33374452),
+    splash: Color(0x14FFFFFF),
+    highlight: Color(0x08FFFFFF),
+    backgroundGradient: <Color>[
+      Color(0xFF080B10),
+      Color(0xFF0D131B),
+      Color(0xFF11161E),
+    ],
+    skeletonGradient: <Color>[
+      Color(0xFF151B24),
+      Color(0xFF202834),
+    ],
+    statusBarStyle: SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    ),
+  );
+}
+
 class AppThemeColors {
   static bool dark = false;
-  static const Color seed = Color(0xFF0E7490);
-  static Color get bg =>
-      dark ? const Color(0xFF111820) : const Color(0xFFF3F7FB);
-  static Color get text =>
-      dark ? const Color(0xFFE7EDF2) : const Color(0xFF111827);
-  static Color get subtext =>
-      dark ? const Color(0xFFA7B2BD) : const Color(0xFF64748B);
-  static Color get glass =>
-      dark ? const Color(0xE6222D37) : const Color(0xCCFFFFFF);
-  static Color get glassBorder =>
-      dark ? const Color(0x334F6473) : const Color(0x33FFFFFF);
-  static Color get divider =>
-      dark ? const Color(0x335A6874) : const Color(0x1A000000);
+
+  static AppThemePalette get palette =>
+      dark ? AppThemePalettes.glacierDark : AppThemePalettes.glacierLight;
+  static Color get seed => palette.seed;
+  static Color get bg => palette.bg;
+  static Color get text => palette.text;
+  static Color get subtext => palette.subtext;
+  static Color get glass => palette.glass;
+  static Color get glassBorder => palette.glassBorder;
+  static Color get divider => palette.divider;
+  static Color get chipBackground => palette.chipBackground;
+  static Color get buttonBackground => palette.buttonBackground;
+  static Color get control => palette.control;
+  static Color get controlBorder => palette.controlBorder;
+  static Color get appBarTint => palette.appBarTint;
+  static Color get appBarDivider => palette.appBarDivider;
+  static Color get selectionBar => palette.selectionBar;
+  static Color get shadow => palette.shadow;
+  static Color get placeholder => palette.placeholder;
+  static Color get skeletonBorder => palette.skeletonBorder;
+  static Color get splash => palette.splash;
+  static Color get highlight => palette.highlight;
+  static List<Color> get backgroundGradient => palette.backgroundGradient;
+  static List<Color> get skeletonGradient => palette.skeletonGradient;
+  static SystemUiOverlayStyle get statusBarStyle => palette.statusBarStyle;
 }
 
 class AppTheme {
@@ -136,15 +278,17 @@ class AppTheme {
   }
 
   static ThemeData _build(Brightness brightness) {
+    final palette = brightness == Brightness.dark
+        ? AppThemePalettes.glacierDark
+        : AppThemePalettes.glacierLight;
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppThemeColors.seed,
+      seedColor: palette.seed,
       brightness: brightness,
-    );
+    ).copyWith(surface: palette.bg);
 
     final baseBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide:
-          BorderSide(color: AppThemeColors.text.withValues(alpha: 0.16)),
+      borderSide: BorderSide(color: palette.text.withValues(alpha: 0.16)),
     );
 
     final buttonShape = RoundedRectangleBorder(
@@ -156,8 +300,8 @@ class AppTheme {
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppThemeColors.bg,
-      dividerColor: AppThemeColors.divider,
+      scaffoldBackgroundColor: palette.bg,
+      dividerColor: palette.divider,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       appBarTheme: AppBarTheme(
@@ -169,35 +313,35 @@ class AppTheme {
         titleTextStyle: TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w600,
-          color: AppThemeColors.text,
+          color: palette.text,
         ),
-        iconTheme: IconThemeData(color: AppThemeColors.text),
+        iconTheme: IconThemeData(color: palette.text),
       ),
       textTheme: TextTheme(
         titleLarge: TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: AppThemeColors.text,
+          color: palette.text,
         ),
         titleMedium: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: AppThemeColors.text,
+          color: palette.text,
         ),
         bodyLarge: TextStyle(
           fontSize: 15,
           height: 1.3,
-          color: AppThemeColors.text,
+          color: palette.text,
         ),
         bodyMedium: TextStyle(
           fontSize: 14,
           height: 1.3,
-          color: AppThemeColors.text,
+          color: palette.text,
         ),
         bodySmall: TextStyle(
           fontSize: 12,
           height: 1.3,
-          color: AppThemeColors.subtext,
+          color: palette.subtext,
         ),
         labelLarge: const TextStyle(
           fontSize: 14,
@@ -205,7 +349,7 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppThemeColors.glass,
+        color: palette.glass,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -213,7 +357,7 @@ class AppTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: palette.bg,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -227,7 +371,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppThemeColors.glass,
+        fillColor: palette.glass,
         border: baseBorder,
         enabledBorder: baseBorder,
         focusedBorder: baseBorder.copyWith(
@@ -275,7 +419,7 @@ class AppTheme {
           ),
           shape: WidgetStateProperty.all(buttonShape),
           side: WidgetStateProperty.all(
-            BorderSide(color: AppThemeColors.text.withValues(alpha: 0.16)),
+            BorderSide(color: palette.text.withValues(alpha: 0.16)),
           ),
           textStyle: WidgetStateProperty.all(
             const TextStyle(fontWeight: FontWeight.w600),
@@ -285,8 +429,8 @@ class AppTheme {
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         minVerticalPadding: 8,
-        iconColor: AppThemeColors.text,
-        textColor: AppThemeColors.text,
+        iconColor: palette.text,
+        textColor: palette.text,
       ),
       tabBarTheme: TabBarThemeData(
         labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
@@ -295,9 +439,9 @@ class AppTheme {
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          color: AppThemeColors.glass,
+          color: palette.glass,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppThemeColors.glassBorder),
+          border: Border.all(color: palette.glassBorder),
         ),
       ),
     );
@@ -460,10 +604,10 @@ class _SkeletonBlock extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFE9EEF6), Color(0xFFF2F5FA)],
+          colors: AppThemeColors.skeletonGradient,
         ),
       ),
     );
@@ -496,19 +640,29 @@ class Glass extends StatelessWidget {
     final surfaceColor = color ?? AppThemeColors.glass;
     final b = border ?? Border.all(color: AppThemeColors.glassBorder, width: 1);
 
+    final surface = Container(
+      decoration: BoxDecoration(
+        color: gradient == null ? surfaceColor : null,
+        gradient: gradient,
+        border: b,
+      ),
+      padding: padding,
+      child: child,
+    );
+
+    // blur 为 0 时跳过 BackdropFilter，列表中的重复卡片可以避免逐项模糊的开销。
+    if (blur <= 0) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: surface,
+      );
+    }
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: Container(
-          decoration: BoxDecoration(
-            color: gradient == null ? surfaceColor : null,
-            gradient: gradient,
-            border: b,
-          ),
-          padding: padding,
-          child: child,
-        ),
+        child: surface,
       ),
     );
   }
@@ -569,14 +723,12 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = (tint ?? Colors.white).withValues(alpha: opacity);
+    final bg = (tint ?? AppThemeColors.appBarTint)
+        .withValues(alpha: AppThemeColors.dark ? 0.94 : opacity);
+    final statusBarStyle = AppThemeColors.statusBarStyle;
 
     return AppBar(
-      systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
+      systemOverlayStyle: statusBarStyle,
       title: title,
       actions: actions,
       leading: leading,
@@ -595,7 +747,7 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.06),
+                    color: AppThemeColors.appBarDivider,
                     width: 0.8,
                   ),
                 ),
@@ -628,11 +780,11 @@ class ControlChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = tint ?? Theme.of(context).colorScheme.primary;
     final bg = selected
-        ? c.withValues(alpha: 0.14)
-        : Colors.white.withValues(alpha: 0.82);
+        ? c.withValues(alpha: AppThemeColors.dark ? 0.26 : 0.14)
+        : AppThemeColors.control;
     final border = selected
-        ? c.withValues(alpha: 0.25)
-        : Colors.black.withValues(alpha: 0.08);
+        ? c.withValues(alpha: AppThemeColors.dark ? 0.48 : 0.25)
+        : AppThemeColors.controlBorder;
     final fg = selected ? c : AppThemeColors.text;
 
     return InkWell(
@@ -694,6 +846,7 @@ class TopActionMenu<T> extends StatelessWidget {
     return PopupMenuButton<T>(
       tooltip: tooltip,
       onSelected: onSelected,
+      color: AppThemeColors.glass,
       itemBuilder: (_) => [
         for (final it in items)
           PopupMenuItem<T>(
@@ -711,11 +864,13 @@ class TopActionMenu<T> extends StatelessWidget {
         height: 40,
         width: 40,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.84),
+          color: AppThemeColors.control,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
+          border: Border.all(
+            color: AppThemeColors.controlBorder,
+          ),
         ),
-        child: const Icon(Icons.more_horiz, size: 20),
+        child: Icon(Icons.more_horiz, size: 20, color: AppThemeColors.text),
       ),
     );
   }
@@ -772,13 +927,15 @@ class SelectionBar extends StatelessWidget {
       top: false,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: AppThemeColors.selectionBar,
           border: Border(
-            top: BorderSide(color: Colors.black.withValues(alpha: 0.08)),
+            top: BorderSide(
+              color: AppThemeColors.controlBorder,
+            ),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
+              color: AppThemeColors.shadow,
               blurRadius: 12,
               offset: const Offset(0, -2),
             ),
@@ -793,9 +950,10 @@ class SelectionBar extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
+                    color: AppThemeColors.text,
                   ),
                 ),
               ),

@@ -4,7 +4,7 @@ class _FolderPreviewBox extends StatelessWidget {
   const _FolderPreviewBox();
   @override
   Widget build(BuildContext context) => Container(
-      color: Colors.black12,
+      color: AppThemeColors.placeholder,
       alignment: Alignment.center,
       child: const Icon(Icons.folder_outlined, size: 46));
 }
@@ -14,7 +14,7 @@ class _VideoPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black12,
+      color: AppThemeColors.placeholder,
       alignment: Alignment.center,
       child: const Icon(Icons.play_circle_outline, size: 42),
     );

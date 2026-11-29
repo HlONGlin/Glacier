@@ -21,13 +21,10 @@ class _FolderSkeletonBlock extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.92),
-            const Color(0xFFEAF0FF),
-          ],
+          colors: AppThemeColors.skeletonGradient,
         ),
-        border: const Border.fromBorderSide(
-          BorderSide(color: Color(0xB8FFFFFF)),
+        border: Border.fromBorderSide(
+          BorderSide(color: AppThemeColors.skeletonBorder),
         ),
       ),
     );
@@ -41,7 +38,7 @@ class _FolderListSkeletonItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Glass(
       radius: 18,
-      blur: 14,
+      blur: 0,
       padding: EdgeInsets.all(10),
       child: Row(
         children: [
@@ -75,7 +72,7 @@ class _FolderGridSkeletonItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Glass(
       radius: 18,
-      blur: 14,
+      blur: 0,
       padding: const EdgeInsets.all(10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

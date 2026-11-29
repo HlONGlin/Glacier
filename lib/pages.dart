@@ -31,6 +31,7 @@ import 'tag/tag_models.dart';
 // 👇👇👇 重点修改这两行 👇👇👇
 import 'core/utils/app_shared.dart'; // 必须直接引入，去掉 "as utils"
 import 'core/logging/app_logger.dart';
+import 'core/network/app_updater.dart';
 import 'core/storage/app_backup.dart';
 import 'core/storage/offline_download_store.dart';
 import 'core/storage/secure_store.dart';
@@ -57,6 +58,7 @@ part 'pages/folder_detail_open_actions.dart';
 part 'pages/shared_navigation_helpers.dart';
 part 'pages/emby_only_favorites_page.dart';
 part 'pages/dialog_helpers.dart';
+part 'pages/app_update_flow.dart';
 // ===== app_pages.dart (auto-grouped) =====
 
 // --- from pages.dart ---

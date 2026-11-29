@@ -44,6 +44,9 @@ class EmbyItem {
   final DateTime? endDate;
   final double? communityRating;
   final int? runTimeTicks;
+  final int? width;
+  final int? height;
+  final int? bitRate;
   final List<String> genres;
 
   /// 加入日期（Emby：通常对应 DateCreated，代表资源被加入媒体库的时间）。
@@ -89,6 +92,9 @@ class EmbyItem {
     this.endDate,
     this.communityRating,
     this.runTimeTicks,
+    this.width,
+    this.height,
+    this.bitRate,
     this.genres = const [],
     this.dateCreated,
     this.dateModified,
@@ -161,6 +167,22 @@ class EmbyItem {
       return null;
     }
 
+    int? parseInt(dynamic value) {
+      if (value is int) return value;
+      if (value is num) return value.toInt();
+      if (value is String) return int.tryParse(value.trim());
+      return null;
+    }
+
+    int? mapInt(Map<String, dynamic>? map, List<String> keys) {
+      if (map == null) return null;
+      for (final key in keys) {
+        final value = parseInt(map[key]);
+        if (value != null && value > 0) return value;
+      }
+      return null;
+    }
+
     int parseSize() {
       final v = j['Size'];
       if (v is int) return v;
@@ -185,6 +207,39 @@ class EmbyItem {
       }
       return 0;
     }
+
+    Map<String, dynamic>? firstMediaSource() {
+      final raw = j['MediaSources'];
+      if (raw is! List) return null;
+      for (final source in raw) {
+        if (source is Map) return source.cast<String, dynamic>();
+      }
+      return null;
+    }
+
+    Map<String, dynamic>? firstVideoStream(Map<String, dynamic>? source) {
+      final raw = source?['MediaStreams'] ?? j['MediaStreams'];
+      if (raw is! List) return null;
+      for (final stream in raw) {
+        if (stream is! Map) continue;
+        final type = (stream['Type'] ?? '').toString().trim().toLowerCase();
+        if (type == 'video') return stream.cast<String, dynamic>();
+      }
+      return null;
+    }
+
+    final source = firstMediaSource();
+    final videoStream = firstVideoStream(source);
+    final parsedWidth = parseIntValue('Width') ??
+        mapInt(source, const ['Width']) ??
+        mapInt(videoStream, const ['Width']);
+    final parsedHeight = parseIntValue('Height') ??
+        mapInt(source, const ['Height']) ??
+        mapInt(videoStream, const ['Height']);
+    final parsedBitRate = parseIntValue('BitRate') ??
+        parseIntValue('Bitrate') ??
+        mapInt(source, const ['BitRate', 'Bitrate']) ??
+        mapInt(videoStream, const ['BitRate', 'Bitrate']);
 
     final mediaTypeRaw = (j['MediaType'] ?? '').toString().trim();
     final collectionTypeRaw = (j['CollectionType'] ?? '').toString().trim();
@@ -213,6 +268,9 @@ class EmbyItem {
       endDate: parseDate('EndDate'),
       communityRating: parseDouble('CommunityRating'),
       runTimeTicks: parseIntValue('RunTimeTicks'),
+      width: parsedWidth,
+      height: parsedHeight,
+      bitRate: parsedBitRate,
       genres: genres,
       playbackPositionTicks: parseIntValue('PlaybackPositionTicks') ??
           (userData['PlaybackPositionTicks'] is int
@@ -407,11 +465,11 @@ class EmbyClient {
   /// 注意：不同 Emby 版本字段可能略有差异，因此解析要尽量宽容。
   static const String _kStreamTypeSubtitle = 'Subtitle';
   static const String _kListFieldsFull =
-      'ImageTags,BackdropImageTags,PrimaryImageAspectRatio,DateCreated,DateModified,MediaSources,CollectionType,SeriesId,SeriesName,Overview,ProductionYear,EndDate,CommunityRating,RunTimeTicks,Genres,UserData';
+      'ImageTags,BackdropImageTags,PrimaryImageAspectRatio,DateCreated,DateModified,MediaSources,MediaStreams,Width,Height,BitRate,Size,CollectionType,SeriesId,SeriesName,Overview,ProductionYear,EndDate,CommunityRating,RunTimeTicks,Genres,UserData';
   static const String _kListFieldsFallback =
       'ImageTags,BackdropImageTags,PrimaryImageAspectRatio,DateCreated,DateModified,CollectionType,SeriesId,SeriesName,Overview,ProductionYear,EndDate,CommunityRating,RunTimeTicks,Genres,UserData';
   static const String _kListFieldsLite =
-      'ImageTags,BackdropImageTags,PrimaryImageAspectRatio,DateCreated,DateModified,CollectionType,SeriesId,SeriesName,RunTimeTicks,UserData';
+      'ImageTags,BackdropImageTags,PrimaryImageAspectRatio,DateCreated,DateModified,Width,Height,BitRate,Size,CollectionType,SeriesId,SeriesName,RunTimeTicks,UserData';
 
   /// 获取 Emby 播放协商信息（PlaySessionId / MediaSourceId 等）。
   ///
@@ -950,7 +1008,7 @@ class EmbyClient {
     return EmbyLoginResult(accessToken: token, userId: uid, userName: uname);
   }
 
-  Future<List<EmbyItem>> listFavorites() async {
+  Future<List<EmbyItem>> listFavorites({bool lightweight = false}) async {
     await validateToken();
 
     // ✅ 兼容性：部分服务端/版本可能不支持在列表接口里返回 MediaSources，
@@ -975,11 +1033,11 @@ class EmbyClient {
     }
 
     // ✅ DateModified：用于“日期排序”兜底；部分库类型不会返回 DateCreated。
-    const full = _kListFieldsFull;
+    final fields = lightweight ? _kListFieldsLite : _kListFieldsFull;
     const fallback = _kListFieldsFallback;
 
     try {
-      return await fetch(full);
+      return await fetch(fields);
     } catch (_) {
       return await fetch(fallback);
     }
@@ -1385,6 +1443,7 @@ class EmbyClient {
           sortBy: 'SortName',
           sortOrder: 'Ascending',
           limit: limit,
+          lightweight: true,
         );
       }
 

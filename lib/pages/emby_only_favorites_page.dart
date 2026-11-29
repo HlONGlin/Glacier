@@ -85,15 +85,14 @@ class _EmbyOnlyFavoritesPage extends StatefulWidget {
 }
 
 class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
-  static const Color _bg = Color(0xFF0C111A);
-  static const Color _panel = Color(0xFF171D2A);
-  static const Color _text = Color(0xFFF2F5FF);
-  static const Color _sub = Color(0xFF97A0B6);
-  static const SystemUiOverlayStyle _statusStyle = SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
-  );
+  Color get _bg => AppThemeColors.bg;
+  Color get _panel => AppThemeColors.glass;
+  Color get _text => AppThemeColors.text;
+  Color get _sub => AppThemeColors.subtext;
+  Color get _chipBg => AppThemeColors.chipBackground;
+  Color get _buttonBg => AppThemeColors.buttonBackground;
+  Color get _border => AppThemeColors.divider;
+  SystemUiOverlayStyle get _statusStyle => AppThemeColors.statusBarStyle;
 
   bool _loading = true;
   Object? _loadError;
@@ -427,14 +426,14 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFF252D3D),
+        color: _chipBg,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           color: _sub,
           fontSize: 11,
           fontWeight: FontWeight.w600,
@@ -448,14 +447,13 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
       children: [
         IconButton(
           onPressed: () {},
-          icon:
-              const Icon(Icons.account_circle_outlined, color: _text, size: 30),
+          icon: Icon(Icons.account_circle_outlined, color: _text, size: 30),
         ),
         Expanded(
           child: Text(
             _headerTitle(),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: _text,
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -464,7 +462,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
         ),
         IconButton(
           onPressed: () => _openEmbyPageWithUi(context),
-          icon: const Icon(Icons.settings_outlined, color: _text),
+          icon: Icon(Icons.settings_outlined, color: _text),
         ),
       ],
     );
@@ -476,7 +474,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: _text,
               fontSize: 19,
               fontWeight: FontWeight.w700,
@@ -486,7 +484,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
         if (onMore != null)
           TextButton(
             onPressed: onMore,
-            child: const Text('更多', style: TextStyle(color: _sub)),
+            child: Text('更多', style: TextStyle(color: _sub)),
           ),
       ],
     );
@@ -526,7 +524,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                 p.base.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _text, fontSize: 15),
+                style: TextStyle(color: _text, fontSize: 15),
               ),
               const SizedBox(height: 4),
               Wrap(
@@ -561,16 +559,15 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
             const SizedBox(height: 10),
             Text(title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: _text, fontSize: 18)),
+                style: TextStyle(color: _text, fontSize: 18)),
             const SizedBox(height: 6),
             Text(subtitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: _sub, fontSize: 13)),
+                style: TextStyle(color: _sub, fontSize: 13)),
             if (onAction != null) ...[
               const SizedBox(height: 14),
               FilledButton(
-                style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF313C56)),
+                style: FilledButton.styleFrom(backgroundColor: _buttonBg),
                 onPressed: onAction,
                 child: Text(actionLabel),
               ),
@@ -603,7 +600,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                 SizedBox(
                   height: 170,
                   child: shown.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text('暂无媒体库',
                               style: TextStyle(color: _sub, fontSize: 13)))
                       : ListView.separated(
@@ -627,8 +624,8 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                 _sectionTitle('继续观看'),
                 const SizedBox(height: 8),
                 if (shown.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
                     child: Text('暂无可继续观看内容',
                         style: TextStyle(color: _sub, fontSize: 13)),
                   )
@@ -687,7 +684,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
               _headerBar(),
               const SizedBox(height: 10),
               TextField(
-                style: const TextStyle(color: _text),
+                style: TextStyle(color: _text),
                 onChanged: (v) {
                   setState(() => _query = v);
                   _scheduleViewportPrefetch(_filtered());
@@ -696,8 +693,8 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                   filled: true,
                   fillColor: _panel,
                   hintText: '搜索收藏夹或 Emby 账号',
-                  hintStyle: const TextStyle(color: _sub),
-                  prefixIcon: const Icon(Icons.search, color: _sub),
+                  hintStyle: TextStyle(color: _sub),
+                  prefixIcon: Icon(Icons.search, color: _sub),
                   suffixIcon: _query.trim().isEmpty
                       ? null
                       : IconButton(
@@ -705,7 +702,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                             setState(() => _query = '');
                             _scheduleViewportPrefetch(_filtered());
                           },
-                          icon: const Icon(Icons.close, color: _sub),
+                          icon: Icon(Icons.close, color: _sub),
                         ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -757,11 +754,10 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                                   it.base.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      color: _text, fontSize: 15),
+                                  style: TextStyle(color: _text, fontSize: 15),
                                 ),
                               ),
-                              const Icon(Icons.chevron_right, color: _sub),
+                              Icon(Icons.chevron_right, color: _sub),
                             ],
                           ),
                         ),
@@ -820,8 +816,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                                 it.base.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style:
-                                    const TextStyle(color: _text, fontSize: 14),
+                                style: TextStyle(color: _text, fontSize: 14),
                               ),
                             ],
                           ),
@@ -840,8 +835,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
     final shown = _filtered();
     final body = () {
       if (_loading) {
-        return const Center(
-            child: CircularProgressIndicator(color: Colors.white));
+        return Center(child: CircularProgressIndicator(color: _text));
       }
       if (_loadError != null) {
         return _stateView(
@@ -876,9 +870,9 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
         backgroundColor: _bg,
         body: SafeArea(child: body),
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: _panel,
-            border: Border(top: BorderSide(color: Color(0x1FFFFFFF))),
+            border: Border(top: BorderSide(color: _border)),
           ),
           child: SafeArea(
             top: false,

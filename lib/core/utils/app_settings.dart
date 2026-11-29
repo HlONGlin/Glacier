@@ -60,8 +60,12 @@ class AppSettings extends ChangeNotifier {
       '${_kPrefix}favorite_per_directory_display_settings_state_v1';
   static const String _kEmbyExclusiveFavoritesUiEnabled =
       '${_kPrefix}emby_exclusive_favorites_ui_enabled';
+  static const String _kEmbyVideoLongPressDetailsEnabled =
+      '${_kPrefix}emby_video_long_press_details_enabled';
   static const String _kEmbyContentDeletionEnabled =
       '${_kPrefix}emby_content_deletion_enabled';
+  static const String _kAutoUpdateCheckEnabled =
+      '${_kPrefix}auto_update_check_enabled';
   static const String _kHistoryEnabled = '${_kPrefix}history_enabled';
   static const String _kTagEnabled = '${_kPrefix}tag_enabled';
   static const String _kMediaCacheLimitMb = '${_kPrefix}media_cache_limit_mb';
@@ -328,6 +332,26 @@ class AppSettings extends ChangeNotifier {
     await _writeAndNotify(
       (sp) => sp.setBool(_kEmbyExclusiveFavoritesUiEnabled, v),
     );
+  }
+
+  static Future<bool> getEmbyVideoLongPressDetailsEnabled() async {
+    return instance._read(
+      (sp) => sp.getBool(_kEmbyVideoLongPressDetailsEnabled) ?? false,
+    );
+  }
+
+  static Future<void> setEmbyVideoLongPressDetailsEnabled(bool v) async {
+    await _writeAndNotify(
+      (sp) => sp.setBool(_kEmbyVideoLongPressDetailsEnabled, v),
+    );
+  }
+
+  static Future<bool> getAutoUpdateCheckEnabled() async {
+    return instance._read((sp) => sp.getBool(_kAutoUpdateCheckEnabled) ?? true);
+  }
+
+  static Future<void> setAutoUpdateCheckEnabled(bool v) async {
+    await _writeAndNotify((sp) => sp.setBool(_kAutoUpdateCheckEnabled, v));
   }
 
   static Future<bool> getEmbyContentDeletionEnabled() async {

@@ -37,6 +37,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // 拆分架构打包时 versionCode 会带架构偏移，这里保留 pubspec 里的原始构建号供更新检查使用。
+        resValue("string", "glacier_build_number", flutter.versionCode.toString())
     }
 
     buildTypes {

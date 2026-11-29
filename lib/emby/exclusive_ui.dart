@@ -193,6 +193,391 @@ double? _imageAspectRatioFor(_UiItem it) {
   return ratio;
 }
 
+Future<void> _showVideoInfoOnLongPress(
+  BuildContext context,
+  _UiItem item,
+  _EmbyPalette palette,
+) async {
+  if (!embyNativeItemIsVideo(item.item)) return;
+  final enabled = await AppSettings.getEmbyVideoLongPressDetailsEnabled();
+  if (!enabled || !context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _EmbyVideoInfoSheet(item: item, palette: palette),
+  );
+}
+
+String _embyMediaInfoResolution(EmbyItem item) {
+  final width = item.width ?? 0;
+  final height = item.height ?? 0;
+  if (width > 0 && height > 0) return '$width × $height';
+  if (width > 0) return '$width px';
+  if (height > 0) return '$height px';
+  return '—';
+}
+
+String _embyMediaInfoDuration(int? runTimeTicks) {
+  final ticks = runTimeTicks ?? 0;
+  if (ticks <= 0) return '—';
+  final totalSeconds = ticks ~/ 10000000;
+  if (totalSeconds <= 0) return '—';
+  final hours = totalSeconds ~/ 3600;
+  final minutes = (totalSeconds % 3600) ~/ 60;
+  final seconds = totalSeconds % 60;
+  final mm = minutes.toString().padLeft(2, '0');
+  final ss = seconds.toString().padLeft(2, '0');
+  return hours > 0 ? '$hours:$mm:$ss' : '$minutes:$ss';
+}
+
+String _embyMediaInfoFileSize(int bytes) {
+  if (bytes <= 0) return '—';
+  const units = <String>['B', 'KB', 'MB', 'GB', 'TB'];
+  var value = bytes.toDouble();
+  var unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex++;
+  }
+  final digits = unitIndex == 0
+      ? 0
+      : value >= 10
+          ? 1
+          : 2;
+  return '${value.toStringAsFixed(digits)} ${units[unitIndex]}';
+}
+
+String _embyMediaInfoBitRate(int? bitRate) {
+  final bits = bitRate ?? 0;
+  if (bits <= 0) return '—';
+  if (bits >= 1000000) return '${(bits / 1000000).toStringAsFixed(1)} Mbps';
+  if (bits >= 1000) return '${(bits / 1000).toStringAsFixed(0)} Kbps';
+  return '$bits bps';
+}
+
+class _EmbyVideoInfoSheet extends StatefulWidget {
+  final _UiItem item;
+  final _EmbyPalette palette;
+
+  const _EmbyVideoInfoSheet({required this.item, required this.palette});
+
+  @override
+  State<_EmbyVideoInfoSheet> createState() => _EmbyVideoInfoSheetState();
+}
+
+class _EmbyVideoInfoSheetState extends State<_EmbyVideoInfoSheet> {
+  late final EmbyClient _client = EmbyClient(widget.item.account);
+  late EmbyItem _details = widget.item.item;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDetails();
+  }
+
+  Future<void> _loadDetails() async {
+    try {
+      final loaded = await _client.getItemById(widget.item.item.id);
+      if (mounted && loaded != null) setState(() => _details = loaded);
+    } catch (_) {
+      // The favorite list already contains enough information for a fallback.
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Map<String, String>? get _headers {
+    final token = widget.item.account.apiKey.trim();
+    return token.isEmpty ? null : <String, String>{'X-Emby-Token': token};
+  }
+
+  String get _backdropUrl {
+    final item = _details;
+    if (item.backdropTags.isNotEmpty) {
+      return _client.coverUrl(
+        item.id,
+        type: 'Backdrop',
+        index: 0,
+        maxWidth: 1400,
+        quality: 90,
+        tag: item.backdropTags.first,
+      );
+    }
+    return _coverUrlFor(_client, item, maxWidth: 1400);
+  }
+
+  Widget _mediaFact({
+    required _EmbyPalette palette,
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+      decoration: BoxDecoration(
+        color: palette.chipBg,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: palette.sub, size: 19),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: palette.sub,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: palette.text,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _play() async {
+    final uiItem = _UiItem(
+      account: widget.item.account,
+      item: _details,
+      isDir: false,
+      isImage: false,
+      coverUrl: '',
+    );
+    final path = _videoPathFor(uiItem);
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    await navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => VideoPlayerPage(
+          videoPaths: <String>[path],
+          initialIndex: 0,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.palette;
+    final media = MediaQuery.sizeOf(context);
+    final title = _details.name.trim().isEmpty ? '未命名视频' : _details.name.trim();
+    final backdrop = _backdropUrl.trim();
+    final status = _details.isPlayed
+        ? '已看完'
+        : _details.playbackPositionTicks > 0
+            ? '继续播放'
+            : '未开始';
+
+    return Material(
+      color: palette.bg,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.height * 0.86),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 196,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (backdrop.isNotEmpty)
+                      Image.network(
+                        backdrop,
+                        headers: _headers,
+                        fit: BoxFit.cover,
+                        cacheWidth: 1400,
+                        filterQuality: FilterQuality.low,
+                        errorBuilder: (_, __, ___) =>
+                            ColoredBox(color: palette.coverPlaceholderBg),
+                      )
+                    else
+                      ColoredBox(color: palette.coverPlaceholderBg),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.2),
+                            Colors.black.withValues(alpha: 0.8),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 8,
+                      left: 12,
+                      right: 12,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: '关闭',
+                            onPressed: () => Navigator.maybePop(context),
+                            style: IconButton.styleFrom(
+                              backgroundColor:
+                                  Colors.black.withValues(alpha: 0.38),
+                              foregroundColor: Colors.white,
+                            ),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      left: 18,
+                      right: 18,
+                      bottom: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                              shadows: [
+                                Shadow(blurRadius: 14, color: Colors.black54)
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _mediaFact(
+                            palette: palette,
+                            icon: Icons.aspect_ratio_rounded,
+                            label: '分辨率',
+                            value: _embyMediaInfoResolution(_details),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _mediaFact(
+                            palette: palette,
+                            icon: Icons.schedule_rounded,
+                            label: '时长',
+                            value:
+                                _embyMediaInfoDuration(_details.runTimeTicks),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _mediaFact(
+                            palette: palette,
+                            icon: Icons.storage_rounded,
+                            label: '大小',
+                            value: _embyMediaInfoFileSize(_details.size),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _mediaFact(
+                            palette: palette,
+                            icon: Icons.speed_rounded,
+                            label: '比特率',
+                            value: _embyMediaInfoBitRate(_details.bitRate),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_loading) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.progress,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '正在读取媒体信息',
+                            style: TextStyle(color: palette.sub, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _play,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: palette.progress,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: Text(status == '继续播放' ? '继续播放' : '播放'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class EmbyExclusiveFavoritesPage extends StatefulWidget {
   final EmbyFolderOpener openFolder;
   final EmbySettingsOpener? openSettings;
@@ -1318,6 +1703,9 @@ class _EmbyExclusiveFavoritesPageState
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => _openItem(item, pool: pool),
+      onLongPress: embyNativeItemIsVideo(item.item)
+          ? () => unawaited(_showVideoInfoOnLongPress(context, item, _palette))
+          : null,
       child: SizedBox(
         width: computedWidth,
         child: Column(

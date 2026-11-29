@@ -40,8 +40,8 @@ class _FavoritesInteractiveCardState extends State<_FavoritesInteractiveCard> {
         onLongPress: widget.onLongPress,
         onHighlightChanged: _setPressed,
         borderRadius: widget.borderRadius,
-        splashColor: Colors.white.withValues(alpha: 0.08),
-        highlightColor: Colors.white.withValues(alpha: 0.03),
+        splashColor: AppThemeColors.splash,
+        highlightColor: AppThemeColors.highlight,
         child: widget.child,
       ),
     );
@@ -111,6 +111,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
   void initState() {
     super.initState();
     _reload();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) autoCheckForAppUpdate(context);
+    });
   }
 
   Future<void> _reload() async {
@@ -151,7 +154,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }
   }
 
-  static List<String> _orderedCollectionSources(FavoriteCollection c) => <String>[
+  static List<String> _orderedCollectionSources(FavoriteCollection c) =>
+      <String>[
         ...c.sources.where(isPageEmbySource),
         ...c.sources.where(isPageWebDavSource),
         ...c.sources.where(
@@ -161,7 +165,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   void _primeFavoriteCollectionCovers(List<FavoriteCollection> collections) {
     final epoch = ++_favoritesCoverWarmEpoch;
-    final snapshot = List<FavoriteCollection>.from(collections, growable: false);
+    final snapshot =
+        List<FavoriteCollection>.from(collections, growable: false);
     unawaited(() async {
       await Future<void>.delayed(const Duration(milliseconds: 80));
       if (!mounted || epoch != _favoritesCoverWarmEpoch) return;
@@ -243,7 +248,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }).toList();
 
     out.sort((a, b) {
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      final byName = compareNaturalText(a.name.trim(), b.name.trim());
+      if (byName != 0) return byName;
+      return a.id.compareTo(b.id);
     });
     return out;
   }
@@ -260,7 +267,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
       return;
     }
 
-    final embySources = live.sources.where(isPageEmbySource).toList(growable: false);
+    final embySources =
+        live.sources.where(isPageEmbySource).toList(growable: false);
     if (embySources.isNotEmpty) {
       unawaited(_resolveSharedPreview(embySources, highPriority: true));
     }
@@ -418,6 +426,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
   Widget build(BuildContext context) {
     final shown = _filteredCollections();
     final hasFilterState = _favoritesQuery.trim().isNotEmpty;
+    final backgroundGradient = AppThemeColors.backgroundGradient;
+    final statusStyle = AppThemeColors.statusBarStyle;
 
     final activeTokens = <String>[
       if (_favoritesQuery.trim().isNotEmpty) '搜索: ${_favoritesQuery.trim()}',
@@ -456,7 +466,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                           child: _favoritesGrid
                               ? GridView.builder(
                                   padding: const EdgeInsets.all(12),
-                                  cacheExtent: 3000,
+                                  cacheExtent: 900,
                                   gridDelegate:
                                       const SliverGridDelegateWithMaxCrossAxisExtent(
                                     maxCrossAxisExtent: 360,
@@ -494,14 +504,15 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _kDarkStatusBarStyle,
+      value: statusStyle,
       child: Scaffold(
+        backgroundColor: AppThemeColors.bg,
         body: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFFF7F6FF), Color(0xFFEFF4FF), Color(0xFFF6FBFF)],
+              colors: backgroundGradient,
             ),
           ),
           child: SafeArea(
@@ -773,7 +784,7 @@ class _CollectionCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: Glass(
         radius: 18,
-        blur: 18,
+        blur: 0,
         padding: EdgeInsets.zero,
         child: Column(
           children: [
@@ -830,7 +841,7 @@ class _CollectionListTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: Glass(
         radius: 14,
-        blur: 14,
+        blur: 0,
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
         child: Row(
           children: [

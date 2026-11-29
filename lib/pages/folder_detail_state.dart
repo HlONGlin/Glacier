@@ -1324,17 +1324,8 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
         .toList();
     if (targets.isEmpty) return;
 
-    final accList = await EmbyStore.load();
-    final acc = accList.firstWhere((a) => a.id == accId,
-        orElse: () => EmbyAccount(
-              id: '',
-              name: '',
-              serverUrl: '',
-              username: '',
-              userId: '',
-              apiKey: '',
-            ));
-    if (acc.id.isEmpty) return;
+    final acc = (await loadPageEmbyAccountsMapShared())[accId];
+    if (acc == null) return;
 
     _embySizeHydrating = true;
     final client = EmbyClient(acc);
@@ -1403,6 +1394,7 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
           embyAccountId: e.embyAccountId,
           embyItemId: e.embyItemId,
           embyCoverUrl: e.embyCoverUrl,
+          embyAspectRatio: e.embyAspectRatio,
         );
       }).toList();
       _controller.raw = _raw;
@@ -1642,7 +1634,7 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
                       );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _kDarkStatusBarStyle,
+      value: AppThemeColors.statusBarStyle,
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) async {
@@ -1650,16 +1642,13 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
           await _onBack();
         },
         child: Scaffold(
+          backgroundColor: AppThemeColors.bg,
           body: Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFF7F6FF),
-                  Color(0xFFEFF4FF),
-                  Color(0xFFF6FBFF)
-                ],
+                colors: AppThemeColors.backgroundGradient,
               ),
             ),
             child: SafeArea(

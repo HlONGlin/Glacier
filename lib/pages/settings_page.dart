@@ -43,7 +43,9 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _autoEnterLastFavorite = false;
   bool _favoritePerDirectoryDisplaySettingsEnabled = false;
   bool _embyExclusiveFavoritesUiEnabled = false;
+  bool _embyVideoLongPressDetailsEnabled = false;
   bool _embyContentDeletionEnabled = false;
+  bool _autoUpdateCheckEnabled = true;
 
   bool _historyEnabled = true;
   bool _tagEnabled = true;
@@ -102,6 +104,8 @@ class _SettingsPageState extends State<SettingsPage> {
         AppSettings.getDoubleTapSeekSeconds(),
         AppSettings.getThemeMode(),
         AppSettings.getVideoAutoNextAfterEnd(),
+        AppSettings.getEmbyVideoLongPressDetailsEnabled(),
+        AppSettings.getAutoUpdateCheckEnabled(),
       ]);
 
       final font = values[0] as double;
@@ -130,6 +134,8 @@ class _SettingsPageState extends State<SettingsPage> {
       final seekSeconds = values[23] as int;
       final themeMode = values[24] as String;
       final autoNext = values[25] as bool;
+      final embyVideoLongPressDetailsEnabled = values[26] as bool;
+      final autoUpdateCheckEnabled = values[27] as bool;
 
       if (!mounted) return;
       setState(() {
@@ -159,6 +165,8 @@ class _SettingsPageState extends State<SettingsPage> {
         _doubleTapSeekSeconds = seekSeconds;
         _themeMode = themeMode;
         _videoAutoNextAfterEnd = autoNext;
+        _embyVideoLongPressDetailsEnabled = embyVideoLongPressDetailsEnabled;
+        _autoUpdateCheckEnabled = autoUpdateCheckEnabled;
         _loading = false;
       });
     } catch (_) {
@@ -398,11 +406,25 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _showAppInfo() async {
     final info = await PackageInfo.fromPlatform();
     if (!mounted) return;
-    showAboutDialog(
+    await showDialog<void>(
       context: context,
-      applicationName: info.appName,
-      applicationVersion: '${info.version} (${info.buildNumber})',
-      applicationLegalese: 'Glacier',
+      builder: (dialogContext) => AlertDialog(
+        title: Text(info.appName),
+        content: Text('版本 ${info.version}（构建号 ${info.buildNumber}）'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('关闭'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              checkForAppUpdate(context, manual: true);
+            },
+            child: const Text('检查更新'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -552,6 +574,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 subtitle: const Text('查看版本号和构建号'),
                 trailing: const Icon(Icons.info_outline),
                 onTap: _showAppInfo,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('自动检查更新'),
+                subtitle: const Text('启动时检查 GitHub 是否有新版本，关闭后不再提示'),
+                value: _autoUpdateCheckEnabled,
+                onChanged: (v) async {
+                  setState(() => _autoUpdateCheckEnabled = v);
+                  await AppSettings.setAutoUpdateCheckEnabled(v);
+                },
               ),
               const _SettingsSectionTitle('字幕'),
               _SettingsSliderTile(
@@ -788,6 +820,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 onChanged: (v) async {
                   setState(() => _embyExclusiveFavoritesUiEnabled = v);
                   await AppSettings.setEmbyExclusiveFavoritesUiEnabled(v);
+                },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('长按 Emby 视频显示媒体信息'),
+                subtitle: const Text('在 Emby 专用收藏夹中长按视频海报，查看分辨率、时长、大小和比特率'),
+                value: _embyVideoLongPressDetailsEnabled,
+                onChanged: (v) async {
+                  setState(() => _embyVideoLongPressDetailsEnabled = v);
+                  await AppSettings.setEmbyVideoLongPressDetailsEnabled(v);
                 },
               ),
               SwitchListTile(
@@ -1038,12 +1080,12 @@ class _SettingsSliderTile extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600))),
             Text(valueText,
-                style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                style: TextStyle(fontSize: 12, color: AppThemeColors.subtext)),
           ],
         ),
         const SizedBox(height: 2),
         Text(subtitle,
-            style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            style: TextStyle(fontSize: 12, color: AppThemeColors.subtext)),
         Slider(
           value: value.clamp(min, max),
           min: min,

@@ -73,76 +73,32 @@ extension _FolderLoadHelperMethods on _FolderDetailPageState {
     }
     final accMap = _wdAccMap;
 
-    final embyAccList = await EmbyStore.load();
-    final embyAccMap = {for (final a in embyAccList) a.id: a};
+    final embyAccMap = await loadPageEmbyAccountsMapShared();
+    final embyAccList = embyAccMap.values.toList(growable: false);
 
     Future<void> appendEmbyFavoritesRootEntries(EmbyAccount account) async {
       final origin = 'Emby：${account.name}';
-      final client = EmbyClient(account);
-
       try {
-        final views = await client.listViews();
-        if (views.isNotEmpty) {
-          for (final v in views) {
-            out.add(
-              Entry(
-                isDir: true,
-                name: v.name.isEmpty ? '未命名库' : v.name,
-                size: 0,
-                modified: DateTime.fromMillisecondsSinceEpoch(0),
-                typeKey: 'emby_folder',
-                origin: origin,
-                embyAccountId: account.id,
-                embyItemId: v.id,
-                embyCoverUrl: client.bestCoverUrl(v, maxWidth: 420),
-              ),
-            );
-          }
-          return;
-        }
-
-        final fav = await client.listFavorites();
-        if (fav.isEmpty) {
-          out.add(
-            Entry(
-              isDir: false,
-              name: 'Emby 没有可用媒体库',
-              size: 0,
-              modified: DateTime.fromMillisecondsSinceEpoch(0),
-              typeKey: 'emby_empty',
-              origin: origin,
-              embyAccountId: account.id,
-            ),
-          );
-          return;
-        }
-
-        for (final it in fav) {
-          final cover = client.bestCoverUrl(
-            it,
-            maxWidth: _active.viewMode == ViewMode.grid ? 420 : 220,
-          );
-
-          final isDir = _embyTypeIsDir(it.type);
-          final isImg = _embyTypeIsImage(it.type);
-
-          out.add(
-            Entry(
-              isDir: isDir,
-              name: it.name.isEmpty ? '未命名' : it.name,
-              size: isDir ? 0 : it.size,
-              modified: it.dateCreated ??
-                  it.dateModified ??
-                  DateTime.fromMillisecondsSinceEpoch(0),
-              typeKey:
-                  isDir ? 'emby_folder' : (isImg ? 'emby_image' : 'emby_video'),
-              origin: origin,
-              embyAccountId: account.id,
-              embyItemId: it.id,
-              embyCoverUrl: cover,
-            ),
-          );
-        }
+        final entries = await _loadEmby(account.id, 'favorites');
+        out.addAll(entries.map((entry) => Entry(
+              isDir: entry.isDir,
+              name: entry.name,
+              size: entry.size,
+              modified: entry.modified,
+              typeKey: entry.typeKey,
+              origin:
+                  (entry.origin ?? '').trim().isEmpty ? origin : entry.origin,
+              localPath: entry.localPath,
+              wdAccountId: entry.wdAccountId,
+              wdRelPath: entry.wdRelPath,
+              wdHref: entry.wdHref,
+              embyAccountId: entry.embyAccountId,
+              embyItemId: entry.embyItemId,
+              embyCoverUrl: entry.embyCoverUrl,
+              embyAspectRatio: entry.embyAspectRatio,
+              searchCollectionId: entry.searchCollectionId,
+              searchCollectionName: entry.searchCollectionName,
+            )));
       } catch (e) {
         out.add(
           Entry(

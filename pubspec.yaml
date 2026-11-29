@@ -1,7 +1,7 @@
 ﻿name: glacier
 description: Glacier media browser (Android)
 publish_to: "none"
-version: 1.0.0+2009
+version: 1.0.0+2010
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

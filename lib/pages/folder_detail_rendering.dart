@@ -41,8 +41,8 @@ class _FolderEntryInteractiveState extends State<_FolderEntryInteractive> {
         onLongPress: widget.onLongPress,
         onSecondaryTapDown: widget.onSecondaryTapDown,
         onHighlightChanged: _setPressed,
-        splashColor: Colors.white.withValues(alpha: 0.08),
-        highlightColor: Colors.white.withValues(alpha: 0.03),
+        splashColor: AppThemeColors.splash,
+        highlightColor: AppThemeColors.highlight,
         child: widget.child,
       ),
     );
@@ -97,6 +97,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
       imageUrl: url,
       httpHeaders: headers,
       fit: fit,
+      memCacheWidth: 720,
       fadeInDuration: const Duration(milliseconds: 160),
       fadeOutDuration: const Duration(milliseconds: 80),
       placeholder: (_, __) => errorFallback,
@@ -295,7 +296,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
             url,
             errorFallback: Container(
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.06),
+                color: AppThemeColors.placeholder,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Center(
@@ -309,7 +310,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.06),
+        color: AppThemeColors.placeholder,
         borderRadius: BorderRadius.circular(12),
       ),
       child: const Center(
