@@ -6,7 +6,7 @@
 
 <p align="center"><img src="assets/feature/readme/glacier-preview.jpg" width="800" alt="Glacier 真机预览：目录画廊、Emby 专属首页和影片详情" /></p>
 
-<p align="center"><sub>查看原图：<a href="assets/feature/readme/emby-layout-gallery.png">目录画廊</a> · <a href="assets/feature/readme/emby-home-top.png">Emby 首页</a> · <a href="assets/feature/readme/sea-video-details.png">影片详情</a></sub></p>
+<p align="center"><sub>查看原图：<a href="assets/feature/readme/default-layout-gallery.png">默认目录画廊</a> · <a href="assets/feature/readme/emby-home-top.png">Emby 首页</a> · <a href="assets/feature/readme/sea-video-details.png">影片详情</a></sub></p>
 
 ## 主要功能
 
@@ -17,15 +17,43 @@
 - **Emby 专属界面**：从媒体库和继续观看进入内容，并查看影片与剧集详情。
 - **资料由自己掌握**：导出或恢复账号、收藏、标签与设置；账号凭据可使用口令加密后备份。
 
-## 横屏播放器
+## 默认 UI
 
-<p align="center"><a href="assets/feature/readme/sea-player-landscape.jpg"><img src="assets/feature/readme/sea-player-landscape.gif" width="800" alt="Emby 测试库视频横屏播放实录，含播放控制和进度条" /></a></p>
+默认界面围绕收藏夹和目录浏览组织。可以从收藏夹进入文件夹，并在列表、画廊和网格布局之间切换。
 
-<p align="center"><sub>Emby 测试库真机实录 · <a href="assets/feature/readme/sea-player-landscape.jpg">查看静态截图</a></sub></p>
+<table>
+  <tr>
+    <td align="center"><img src="assets/feature/android-walkthrough/01-home.jpg" width="260" alt="默认 UI 收藏夹首页" /><br /><sub>收藏夹首页</sub></td>
+    <td align="center"><img src="assets/feature/android-walkthrough/03-test-root.jpg" width="260" alt="默认 UI 文件夹入口" /><br /><sub>文件夹入口</sub></td>
+  </tr>
+</table>
 
-## Emby 界面
+### 文件夹布局
 
-从专属首页进入媒体库，在分类、文件夹和图片视图之间切换。Emby 展示素材均来自测试库，由 Android 真机截取。
+以下截图展示默认目录浏览中的列表、画廊和网格视图。
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/feature/readme/default-layout-list.png" width="240" alt="默认 UI 图片目录列表布局" /><br /><sub>列表</sub></td>
+    <td align="center"><img src="assets/feature/readme/default-layout-gallery.png" width="240" alt="默认 UI 图片目录画廊布局" /><br /><sub>画廊</sub></td>
+    <td align="center"><img src="assets/feature/readme/default-layout-grid.png" width="240" alt="默认 UI 图片目录网格布局" /><br /><sub>网格</sub></td>
+  </tr>
+</table>
+
+## Emby 专属 UI
+
+Emby 模式提供独立首页，并可浏览媒体库分类、文件夹、图片和视频。以下界面素材来自 Emby 测试库，由 Android 真机截取。
+
+### Emby 首页
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/feature/readme/emby-home-top.png" width="260" alt="Emby 专属首页主视觉和继续观看" /><br /><sub>首页与继续观看</sub></td>
+    <td align="center"><img src="assets/feature/readme/emby-home-shelves.jpg" width="260" alt="Emby 专属首页的继续观看、资源库和媒体库区域" /><br /><sub>首页内容分区</sub></td>
+  </tr>
+</table>
+
+### Emby 媒体库
 
 <table>
   <tr>
@@ -36,27 +64,15 @@
 </table>
 
 <details>
-<summary>查看 Emby 首页滚动后的画面</summary>
+<summary>查看 Emby 首页下方的媒体库</summary>
 
-<p align="center"><a href="assets/feature/readme/emby-home-scroll.png"><img src="assets/feature/readme/emby-home-scroll.png" width="280" alt="Emby 首页滚动后的资源库内容" /></a></p>
+<p align="center"><a href="assets/feature/readme/emby-home-scroll.png"><img src="assets/feature/readme/emby-home-scroll.png" width="280" alt="Emby 首页滚动后的媒体库内容" /></a></p>
 
 </details>
 
-## 目录布局
+### Emby 视频与播放
 
-同一个图片目录可以随时切换三种布局：列表便于查看文件名，画廊突出单张预览，网格便于快速浏览。
-
-<table>
-  <tr>
-    <td align="center"><img src="assets/feature/readme/emby-layout-list.png" width="240" alt="图片目录列表布局" /><br /><sub>列表</sub></td>
-    <td align="center"><img src="assets/feature/readme/emby-layout-gallery.png" width="240" alt="图片目录画廊布局" /><br /><sub>画廊</sub></td>
-    <td align="center"><img src="assets/feature/readme/emby-layout-grid.png" width="240" alt="图片目录网格布局" /><br /><sub>网格</sub></td>
-  </tr>
-</table>
-
-## 视频与播放控制
-
-从影片详情进入播放，或从上次进度继续观看。示例影片没有可用的字幕轨道。
+从 Emby 视频列表打开影片详情，或从上次进度继续观看。示例影片没有可用的字幕轨道。
 
 <table>
   <tr>
@@ -79,6 +95,10 @@
 </p>
 
 </details>
+
+<p align="center"><a href="assets/feature/readme/sea-player-landscape.jpg"><img src="assets/feature/readme/sea-player-landscape.gif" width="800" alt="Emby 测试库视频横屏播放实录，含播放控制和进度条" /></a></p>
+
+<p align="center"><sub>横屏播放实录 · <a href="assets/feature/readme/sea-player-landscape.jpg">查看静态截图</a></sub></p>
 
 完整操作步骤见[真机使用指南](ANDROID_WALKTHROUGH.md)。
 
