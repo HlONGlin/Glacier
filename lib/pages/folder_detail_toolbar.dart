@@ -1,5 +1,7 @@
 part of '../pages.dart';
 
+const double _folderFilterBarHeight = 46;
+
 class _FolderSkeletonBlock extends StatelessWidget {
   final double width;
   final double height;
@@ -161,13 +163,17 @@ extension _FolderDetailToolbar on _FolderDetailPageState {
     }
   }
 
-  Widget _buildFolderHeaderGlass({required bool hasQuery}) {
+  Widget _buildFolderHeaderGlass({
+    required bool hasQuery,
+    required bool hasScrollableContent,
+  }) {
+    final isSubfolder = _stack.length > 1;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
       child: Glass(
-        radius: 16,
-        blur: 16,
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        radius: 20,
+        blur: 18,
+        padding: const EdgeInsets.fromLTRB(2, 0, 4, 8),
         child: Column(
           children: [
             Row(
@@ -181,25 +187,30 @@ extension _FolderDetailToolbar on _FolderDetailPageState {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        _stackBreadcrumb(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.65),
+                      if (isSubfolder) ...[
+                        Text(
+                          _title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.w700),
                         ),
-                      ),
-                      Text(
-                        _title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700),
-                      ),
+                        Text(
+                          _parentBreadcrumb(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppThemeColors.subtext,
+                          ),
+                        ),
+                      ] else
+                        _BrowseToolbarTitle(
+                          _title,
+                          collapseExtent: _folderFilterBarHeight,
+                          controller:
+                              hasScrollableContent ? _scrollController : null,
+                        ),
                     ],
                   ),
                 ),
@@ -248,29 +259,30 @@ extension _FolderDetailToolbar on _FolderDetailPageState {
             ),
             if (_searchExpanded || hasQuery) ...[
               const SizedBox(height: 8),
-              TextField(
-                onChanged: _onSearchQueryChanged,
-                decoration: InputDecoration(
-                  hintText: _searchHintText(),
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _q.trim().isEmpty
-                      ? IconButton(
-                          tooltip: '收起',
-                          icon: const Icon(Icons.expand_less),
-                          onPressed: () {
-                            _searchExpanded = false;
-                            _refreshFolderDetailState();
-                          },
-                        )
-                      : IconButton(
-                          tooltip: '清空',
-                          icon: const Icon(Icons.close),
-                          onPressed: () => _onSearchQueryChanged(''),
-                        ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: TextField(
+                  onChanged: _onSearchQueryChanged,
+                  decoration: InputDecoration(
+                    hintText: _searchHintText(),
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _q.trim().isEmpty
+                        ? IconButton(
+                            tooltip: '收起',
+                            icon: const Icon(Icons.expand_less),
+                            onPressed: () {
+                              _searchExpanded = false;
+                              _refreshFolderDetailState();
+                            },
+                          )
+                        : IconButton(
+                            tooltip: '清空',
+                            icon: const Icon(Icons.close),
+                            onPressed: () => _onSearchQueryChanged(''),
+                          ),
+                    fillColor: AppThemeColors.chipBackground,
+                    isDense: true,
                   ),
-                  isDense: true,
                 ),
               ),
             ],
@@ -281,60 +293,86 @@ extension _FolderDetailToolbar on _FolderDetailPageState {
   }
 
   Widget _buildFolderFilterBar() {
-    return FilterBar(
-      children: [
-        if (_tagEnabled)
-          ControlChip(
-            icon: (_selectedTagId == null || _selectedTagId!.isEmpty)
-                ? Icons.sell_outlined
-                : Icons.sell,
-            label: '标签',
-            selected: _selectedTagId != null && _selectedTagId!.isNotEmpty,
-            onTap: _showTagFilterPanel,
-          ),
-        ControlChip(
-          icon: pageViewModeIcon(_active.viewMode),
-          label: pageViewModeLabel(_active.viewMode),
+    final tagId = _selectedTagId;
+    final hasTag = tagId != null && tagId.isNotEmpty;
+    final tagName = hasTag ? TagStore.I.tagById(tagId)?.name : null;
+    Widget chip(IconData icon, String label, VoidCallback onTap) => ControlChip(
+          icon: icon,
+          label: label,
           selected: true,
-          onTap: _pickView,
+          compact: true,
+          onTap: onTap,
+        );
+
+    return SizedBox(
+      height: _folderFilterBarHeight,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 1, 12, 1),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_tagEnabled) ...[
+                      chip(
+                        hasTag ? Icons.sell : Icons.sell_outlined,
+                        tagName ?? (hasTag ? '已筛选' : '标签'),
+                        _showTagFilterPanel,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    chip(
+                      pageViewModeIcon(_active.viewMode),
+                      pageViewModeLabel(_active.viewMode),
+                      _pickView,
+                    ),
+                    const SizedBox(width: 6),
+                    chip(
+                      pageSortKeyIcon(_active.sortKey),
+                      pageSortKeyLabel(_active.sortKey),
+                      _pickSort,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            ControlChip(
+              icon: _active.asc ? Icons.arrow_upward : Icons.arrow_downward,
+              label: _active.asc ? '升序，点击切换为降序' : '降序，点击切换为升序',
+              selected: true,
+              compact: true,
+              iconOnly: true,
+              onTap: () => _updateActiveLayerSettings((s) => s.asc = !s.asc),
+            ),
+          ],
         ),
-        ControlChip(
-          icon: pageSortKeyIcon(_active.sortKey),
-          label: pageSortKeyLabel(_active.sortKey),
-          selected: true,
-          onTap: _pickSort,
-        ),
-        ControlChip(
-          icon: _active.asc ? Icons.arrow_upward : Icons.arrow_downward,
-          label: _active.asc ? '升序' : '降序',
-          selected: true,
-          onTap: () => _updateActiveLayerSettings((s) => s.asc = !s.asc),
-        ),
-      ],
+      ),
     );
   }
 
   Widget _buildFolderFilterSummary({
-    required bool hasQuery,
     required bool hasScopeInfo,
-    required bool hasTagFilter,
     required bool scopedLoading,
   }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Glass(
         radius: 12,
-        blur: 12,
+        blur: 0,
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         child: Row(
           children: [
             Expanded(
               child: Text(
                 [
-                  if (hasQuery) '搜索: ${_q.trim()}',
+                  '搜索: ${_q.trim()}',
                   if (hasScopeInfo)
                     '范围: ${_searchScope == FolderSearchScope.singleCollection ? _searchScopeChipLabel().replaceFirst('范围: ', '') : _searchScopeBaseLabel(_searchScope)}',
-                  if (hasTagFilter) '标签筛选',
                   if (scopedLoading) '搜索中…',
                 ].join('  ·  '),
                 maxLines: 1,

@@ -8,17 +8,20 @@ class LayerSettings {
   ViewMode viewMode;
   SortKey sortKey;
   bool asc;
+  int? gridColumns;
 
   LayerSettings({
     this.viewMode = ViewMode.gallery,
     this.sortKey = SortKey.name,
     this.asc = true,
+    this.gridColumns,
   });
 
   Map<String, dynamic> toJson() => {
         'v': viewMode.index,
         's': sortKey.index,
         'a': asc,
+        if (gridColumns != null) 'gridColumns': gridColumns,
       };
 
   static LayerSettings fromJson(dynamic j) {
@@ -26,15 +29,21 @@ class LayerSettings {
     final v = (j['v'] is int) ? (j['v'] as int) : 1;
     final s = (j['s'] is int) ? (j['s'] as int) : 0;
     final a = (j['a'] is bool) ? (j['a'] as bool) : true;
+    final columns = j['gridColumns'];
     return LayerSettings(
       viewMode: ViewMode.values[v.clamp(0, ViewMode.values.length - 1)],
       sortKey: SortKey.values[s.clamp(0, SortKey.values.length - 1)],
       asc: a,
+      gridColumns: columns is int ? columns.clamp(1, 4) : null,
     );
   }
 
-  LayerSettings copy() =>
-      LayerSettings(viewMode: viewMode, sortKey: sortKey, asc: asc);
+  LayerSettings copy() => LayerSettings(
+        viewMode: viewMode,
+        sortKey: sortKey,
+        asc: asc,
+        gridColumns: gridColumns,
+      );
 }
 
 class FavoriteCollection {

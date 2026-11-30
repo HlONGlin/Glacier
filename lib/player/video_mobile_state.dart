@@ -437,7 +437,10 @@ class _MobileVideoPlayerPageState extends State<_MobileVideoPlayerHost>
     try {
       await showModalBottomSheet<void>(
         context: context,
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: const Color(0xFF1C1C1E),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
         isScrollControlled: true,
         builder: (ctx) {
           return _MobileCatalogSheet(
@@ -815,17 +818,17 @@ class _MobileVideoPlayerPageState extends State<_MobileVideoPlayerHost>
   Widget _buildFloatingLockButton({required bool locked}) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(15),
+        color: Colors.black.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: IconButton(
         tooltip: locked ? 'Unlock' : 'Lock',
         onPressed: _toggleScreenLock,
-        iconSize: 18,
+        iconSize: 20,
         color: Colors.white,
-        constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
         padding: EdgeInsets.zero,
-        icon: Icon(locked ? Icons.lock : Icons.lock_open),
+        icon: Icon(locked ? Icons.lock_rounded : Icons.lock_open_rounded),
       ),
     );
   }
@@ -1035,7 +1038,7 @@ class _MobileVideoPlayerPageState extends State<_MobileVideoPlayerHost>
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.58),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(24),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -1148,7 +1151,7 @@ class _MobileVideoPlayerPageState extends State<_MobileVideoPlayerHost>
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -1189,7 +1192,7 @@ class _MobileVideoPlayerPageState extends State<_MobileVideoPlayerHost>
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.68),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(22),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),

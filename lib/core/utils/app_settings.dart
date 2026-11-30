@@ -58,6 +58,9 @@ class AppSettings extends ChangeNotifier {
       '${_kPrefix}favorite_per_directory_display_settings_enabled';
   static const String _kFavoritePerDirectoryDisplaySettingsState =
       '${_kPrefix}favorite_per_directory_display_settings_state_v1';
+  static const String _kGridPinchEnabled = '${_kPrefix}grid_pinch_enabled';
+  static const String _kFavoritesGridColumns =
+      '${_kPrefix}favorites_grid_columns';
   static const String _kEmbyExclusiveFavoritesUiEnabled =
       '${_kPrefix}emby_exclusive_favorites_ui_enabled';
   static const String _kEmbyVideoLongPressDetailsEnabled =
@@ -379,6 +382,20 @@ class AppSettings extends ChangeNotifier {
       }
       await sp.setString(_kLastFavoriteId, id.trim());
     });
+  }
+
+  static Future<bool> getGridPinchEnabled() =>
+      instance._read((sp) => sp.getBool(_kGridPinchEnabled) ?? false);
+
+  static Future<void> setGridPinchEnabled(bool value) =>
+      _writeAndNotify((sp) => sp.setBool(_kGridPinchEnabled, value));
+
+  static Future<int?> getFavoritesGridColumns() =>
+      instance._read((sp) => sp.getInt(_kFavoritesGridColumns)?.clamp(1, 4));
+
+  static Future<void> setFavoritesGridColumns(int value) async {
+    final sp = await _sp();
+    await sp.setInt(_kFavoritesGridColumns, value.clamp(1, 4));
   }
 
   static Future<bool> getFavoritePerDirectoryDisplaySettingsEnabled() async {

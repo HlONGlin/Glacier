@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 export 'core/network/background_gate.dart'
     show
         AsyncSemaphore,
@@ -1661,13 +1662,7 @@ class _TagManagerPageState extends State<TagManagerPage>
     return Scaffold(
       appBar: GlassAppBar(
         title: const Text('Tag 管理'),
-        bottom: TabBar(
-          controller: _tab,
-          tabs: const [
-            Tab(text: '全部文件'),
-            Tab(text: '标签列表'),
-          ],
-        ),
+        bottom: _TagTabSwitcher(controller: _tab),
         actions: [
           IconButton(
             tooltip: _activeSearchShowing ? '收起搜索' : '展开搜索',
@@ -1812,5 +1807,43 @@ extension TagStoreCoversX on TagStore {
       if (hasTag(targetKey, t.id)) out.add(t.id);
     }
     return out;
+  }
+}
+/// Two-segment switcher shown under the Tag manager title bar.
+///
+/// It drives the same [TabController] the page already uses, so swiping the
+/// pages and tapping a segment stay in sync.
+class _TagTabSwitcher extends StatelessWidget implements PreferredSizeWidget {
+  final TabController controller;
+  const _TagTabSwitcher({required this.controller});
+
+  @override
+  Size get preferredSize => const Size.fromHeight(48);
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller.animation ?? controller,
+      builder: (context, _) {
+        final index = (controller.animation?.value ?? controller.index.toDouble())
+            .round()
+            .clamp(0, controller.length - 1);
+        return SizedBox(
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: lg.GlassSegmentedControl(
+              height: 36,
+              segments: const [
+                lg.GlassSegment(label: '全部文件'),
+                lg.GlassSegment(label: '标签列表'),
+              ],
+              selectedIndex: index,
+              onSegmentSelected: (i) => controller.animateTo(i),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

@@ -91,7 +91,6 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
   Color get _sub => AppThemeColors.subtext;
   Color get _chipBg => AppThemeColors.chipBackground;
   Color get _buttonBg => AppThemeColors.buttonBackground;
-  Color get _border => AppThemeColors.divider;
   SystemUiOverlayStyle get _statusStyle => AppThemeColors.statusBarStyle;
 
   bool _loading = true;
@@ -442,27 +441,37 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
     );
   }
 
+  Widget _headerChip(IconData icon) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: _chipBg, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Icon(icon, color: _text, size: 21),
+    );
+  }
+
   Widget _headerBar() {
     return Row(
       children: [
-        IconButton(
-          onPressed: () {},
-          icon: Icon(Icons.account_circle_outlined, color: _text, size: 30),
-        ),
+        _headerChip(Icons.account_circle_outlined),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             _headerTitle(),
-            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: _text,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
-        IconButton(
-          onPressed: () => _openEmbyPageWithUi(context),
-          icon: Icon(Icons.settings_outlined, color: _text),
+        InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => _openEmbyPageWithUi(context),
+          child: _headerChip(Icons.settings_outlined),
         ),
       ],
     );
@@ -476,7 +485,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
             title,
             style: TextStyle(
               color: _text,
-              fontSize: 19,
+              fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -484,7 +493,8 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
         if (onMore != null)
           TextButton(
             onPressed: onMore,
-            child: Text('更多', style: TextStyle(color: _sub)),
+            child: Text('更多',
+                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
           ),
       ],
     );
@@ -492,7 +502,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
 
   Widget _cover(List<String> sources) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: SizedBox.expand(child: _MultiSourcePreview(sources)),
     );
   }
@@ -502,7 +512,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
         p.accountIds.map((id) => _accountMap[id]?.name ?? id).toList();
     return RepaintBoundary(
       child: _InteractiveCard(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: () => _openProjection(p),
         child: SizedBox(
           width: width,
@@ -514,7 +524,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: _panel,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: _cover(p.embySources),
                 ),
@@ -691,7 +701,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                 },
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: _panel,
+                  fillColor: _chipBg,
                   hintText: '搜索收藏夹或 Emby 账号',
                   hintStyle: TextStyle(color: _sub),
                   prefixIcon: Icon(Icons.search, color: _sub),
@@ -705,7 +715,7 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                           icon: Icon(Icons.close, color: _sub),
                         ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -730,18 +740,18 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                     final it = shown[i];
                     return RepaintBoundary(
                       child: _InteractiveCard(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(18),
                         onTap: () => _openProjection(it),
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: _panel,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(18),
                           ),
                           child: Row(
                             children: [
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                                 child: SizedBox(
                                   width: 96,
                                   height: 60,
@@ -799,12 +809,12 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
                     final it = shown[i];
                     return RepaintBoundary(
                       child: _InteractiveCard(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(18),
                         onTap: () => _openProjection(it),
                         child: Container(
                           decoration: BoxDecoration(
                             color: _panel,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(18),
                           ),
                           padding: const EdgeInsets.all(8),
                           child: Column(
@@ -866,36 +876,49 @@ class _EmbyOnlyFavoritesPageState extends State<_EmbyOnlyFavoritesPage> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _statusStyle,
-      child: Scaffold(
-        backgroundColor: _bg,
-        body: SafeArea(child: body),
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            color: _panel,
-            border: Border(top: BorderSide(color: _border)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: BottomNavigationBar(
-              backgroundColor: _panel,
-              type: BottomNavigationBarType.fixed,
-              currentIndex: _tab,
-              selectedItemColor: _text,
-              unselectedItemColor: _sub,
-              selectedFontSize: 13,
-              unselectedFontSize: 13,
-              onTap: (i) {
-                setState(() => _tab = i);
-                _scheduleViewportPrefetch(_filtered());
-              },
-              items: const [
-                BottomNavigationBarItem(
-                    icon: Icon(Icons.home_outlined), label: '主页'),
-                BottomNavigationBarItem(icon: Icon(Icons.search), label: '搜索'),
-                BottomNavigationBarItem(
-                    icon: Icon(Icons.star_outline_rounded), label: '收藏'),
-              ],
+      child: lg.AdaptiveLiquidGlassLayer(
+        settings: const lg.LiquidGlassSettings(
+          thickness: 24,
+          blur: 8,
+          refractiveIndex: 1.3,
+        ),
+        child: Scaffold(
+          backgroundColor: _bg,
+          extendBody: true,
+          body: SafeArea(
+            bottom: false,
+            child: Padding(
+              // Keep the last row of content clear of the floating bar.
+              padding: const EdgeInsets.only(bottom: 56),
+              child: body,
             ),
+          ),
+          bottomNavigationBar: lg.GlassTabBar.bottom(
+            tabs: const [
+              lg.GlassTab(
+                icon: Icon(Icons.home_outlined),
+                activeIcon: Icon(Icons.home_rounded),
+                label: '主页',
+              ),
+              lg.GlassTab(icon: Icon(Icons.search_rounded), label: '搜索'),
+              lg.GlassTab(
+                icon: Icon(Icons.star_outline_rounded),
+                activeIcon: Icon(Icons.star_rounded),
+                label: '收藏',
+              ),
+            ],
+            selectedIndex: _tab,
+            onTabSelected: (i) {
+              setState(() => _tab = i);
+              _scheduleViewportPrefetch(_filtered());
+            },
+            barHeight: 58,
+            verticalPadding: 12,
+            horizontalPadding: 24,
+            selectedIconColor: Theme.of(context).colorScheme.primary,
+            unselectedIconColor: _sub,
+            selectedLabelColor: Theme.of(context).colorScheme.primary,
+            unselectedLabelColor: _sub,
           ),
         ),
       ),

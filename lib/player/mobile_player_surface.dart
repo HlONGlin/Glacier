@@ -58,7 +58,7 @@ extension _MobilePlayerSurface on _MobileVideoPlayerPageState {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x88000000), Color(0x00000000)],
+                  colors: [Color(0xAA000000), Color(0x00000000)],
                 ),
               ),
               child: Row(
@@ -73,8 +73,13 @@ extension _MobilePlayerSurface on _MobileVideoPlayerPageState {
                         _exitCleanupDone = false;
                       }
                     },
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    ),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                        color: Colors.white, size: 20),
                   ),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       _title,
@@ -82,17 +87,20 @@ extension _MobilePlayerSurface on _MobileVideoPlayerPageState {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 14,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   IconButton(
                     onPressed: initialized ? _showSubtitleMenu : null,
-                    icon: const Icon(Icons.closed_caption, color: Colors.white),
+                    icon: const Icon(Icons.closed_caption_outlined,
+                        color: Colors.white),
                   ),
                   IconButton(
                     onPressed: _canOpenCatalogMenu ? _showCatalogMenu : null,
-                    icon: const Icon(Icons.playlist_play, color: Colors.white),
+                    icon: const Icon(Icons.format_list_bulleted_rounded,
+                        color: Colors.white),
                   ),
                 ],
               ),
@@ -106,12 +114,12 @@ extension _MobilePlayerSurface on _MobileVideoPlayerPageState {
           child: SafeArea(
             top: false,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
-                  colors: [Color(0x99000000), Color(0x00000000)],
+                  colors: [Color(0xB3000000), Color(0x00000000)],
                 ),
               ),
               child: Column(
@@ -130,10 +138,14 @@ extension _MobilePlayerSurface on _MobileVideoPlayerPageState {
                       Expanded(
                         child: SliderTheme(
                           data: SliderTheme.of(context).copyWith(
-                            trackHeight: 2.6,
+                            trackHeight: 3,
+                            thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 5),
+                            overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 14),
                             activeTrackColor: Colors.white,
-                            inactiveTrackColor: Colors.white24,
-                            secondaryActiveTrackColor: Colors.white38,
+                            inactiveTrackColor: Colors.white30,
+                            secondaryActiveTrackColor: Colors.white54,
                             thumbColor: Colors.white,
                             overlayColor: Colors.white24,
                           ),
@@ -194,23 +206,29 @@ extension _MobilePlayerSurface on _MobileVideoPlayerPageState {
                                   height: 42,
                                   child: IconButton(
                                     onPressed: _canPrev ? _prev : null,
-                                    iconSize: 22,
+                                    iconSize: 26,
                                     color: Colors.white,
                                     padding: EdgeInsets.zero,
-                                    icon: const Icon(Icons.skip_previous),
+                                    icon: const Icon(Icons.skip_previous_rounded),
                                   ),
                                 ),
                               SizedBox(
-                                width: 42,
-                                height: 42,
+                                width: 46,
+                                height: 46,
                                 child: IconButton(
                                   onPressed:
                                       initialized ? _togglePlayPause : null,
-                                  iconSize: 22,
+                                  iconSize: 28,
                                   color: Colors.white,
                                   padding: EdgeInsets.zero,
+                                  style: IconButton.styleFrom(
+                                    backgroundColor:
+                                        Colors.white.withValues(alpha: 0.2),
+                                  ),
                                   icon: Icon(
-                                    playing ? Icons.pause : Icons.play_arrow,
+                                    playing
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
                                   ),
                                 ),
                               ),
@@ -220,10 +238,10 @@ extension _MobilePlayerSurface on _MobileVideoPlayerPageState {
                                   height: 42,
                                   child: IconButton(
                                     onPressed: _canNext ? _next : null,
-                                    iconSize: 22,
+                                    iconSize: 26,
                                     color: Colors.white,
                                     padding: EdgeInsets.zero,
-                                    icon: const Icon(Icons.skip_next),
+                                    icon: const Icon(Icons.skip_next_rounded),
                                   ),
                                 ),
                             ],

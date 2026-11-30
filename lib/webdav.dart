@@ -892,9 +892,9 @@ class _WebDavAccountsPageState extends State<WebDavAccountsPage> {
                             },
                             borderRadius: BorderRadius.circular(14),
                             child: Card(
-                              elevation: 1,
+                              elevation: 0,
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14)),
+                                  borderRadius: BorderRadius.circular(18)),
                               child: ListTile(
                                 leading: const Icon(Icons.cloud_outlined),
                                 title: Text(a.name,
@@ -1497,7 +1497,7 @@ class _WebDavBrowserPageState extends State<WebDavBrowserPage> {
       },
       borderRadius: radius,
       child: Card(
-        elevation: 1,
+        elevation: 0,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: radius),
         child: Column(
@@ -1856,7 +1856,7 @@ class _CoverPlaceholder extends StatelessWidget {
   const _CoverPlaceholder();
   @override
   Widget build(BuildContext context) => Container(
-      color: Colors.black12,
+      color: AppThemeColors.placeholder,
       alignment: Alignment.center,
       child: const Icon(Icons.broken_image_outlined));
 }
@@ -1865,7 +1865,7 @@ class _FolderPreviewBox extends StatelessWidget {
   const _FolderPreviewBox();
   @override
   Widget build(BuildContext context) => Container(
-      color: Colors.black12,
+      color: AppThemeColors.placeholder,
       alignment: Alignment.center,
       child: const Icon(Icons.folder_outlined, size: 46));
 }
@@ -1875,7 +1875,7 @@ class _VideoPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black12,
+      color: AppThemeColors.placeholder,
       alignment: Alignment.center,
       child: const Icon(Icons.play_circle_outline, size: 42),
     );
@@ -1889,7 +1889,7 @@ class _ProportionalPreviewBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.black12,
+      color: AppThemeColors.placeholder,
       alignment: Alignment.center,
       child: FittedBox(
         fit: BoxFit.contain,
@@ -1918,17 +1918,18 @@ Future<bool> _confirm(BuildContext context,
   final res = await _panel<bool>(
     context,
     Material(
-      borderRadius: BorderRadius.circular(14),
+      color: Theme.of(context).dialogTheme.backgroundColor,
+      borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            Text(message),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 18),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               TextButton(
                   onPressed: () => Navigator.pop(context, false),
@@ -1975,7 +1976,12 @@ Future<T?> _ctxMenu<T>(
           width: w,
           child: Material(
             elevation: 8,
-            borderRadius: BorderRadius.circular(12),
+            color: Theme.of(ctx).brightness == Brightness.dark
+                ? const Color(0xFF2C2C2E)
+                : Colors.white,
+            surfaceTintColor: Colors.transparent,
+            shadowColor: Colors.black26,
+            borderRadius: BorderRadius.circular(16),
             clipBehavior: Clip.antiAlias,
             child: ListView(
               padding: EdgeInsets.zero,
@@ -1986,11 +1992,23 @@ Future<T?> _ctxMenu<T>(
                     onTap: () => Navigator.pop(ctx, it.value),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
+                          horizontal: 14, vertical: 12),
                       child: Row(children: [
-                        Icon(it.icon, size: 18),
+                        Icon(it.icon,
+                            size: 20,
+                            color: it.value.toString() == 'delete'
+                                ? Theme.of(ctx).colorScheme.error
+                                : null),
                         const SizedBox(width: 10),
-                        Expanded(child: Text(it.label))
+                        Expanded(
+                          child: Text(
+                            it.label,
+                            style: it.value.toString() == 'delete'
+                                ? TextStyle(
+                                    color: Theme.of(ctx).colorScheme.error)
+                                : null,
+                          ),
+                        )
                       ]),
                     ),
                   )

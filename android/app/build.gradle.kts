@@ -24,10 +24,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.glacier"
@@ -39,6 +35,16 @@ android {
         versionName = flutter.versionName
         // 拆分架构打包时 versionCode 会带架构偏移，这里保留 pubspec 里的原始构建号供更新检查使用。
         resValue("string", "glacier_build_number", flutter.versionCode.toString())
+    }
+
+    buildFeatures {
+        resValues = true
+    }
+
+    // AGP 9 lint crashes inside video_player_android under the JDK that Flutter
+    // uses; skip the release-only "vital" lint pass. The APK output is unaffected.
+    lint {
+        checkReleaseBuilds = false
     }
 
     buildTypes {
@@ -57,6 +63,12 @@ android {
                 signingConfig = signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 

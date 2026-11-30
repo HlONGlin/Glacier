@@ -347,7 +347,7 @@ class _HistoryPageState extends State<HistoryPage> {
                                 horizontal: 12, vertical: 10),
                             itemCount: _list.length,
                             separatorBuilder: (_, __) =>
-                                const Divider(height: 1),
+                                const SizedBox(height: 10),
                             itemBuilder: (_, i) {
                               final e = _list[i];
                               final kind =
@@ -367,8 +367,9 @@ class _HistoryPageState extends State<HistoryPage> {
 
                               return Card(
                                 elevation: 0,
+                                clipBehavior: Clip.antiAlias,
                                 child: _HistoryInteractiveCard(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(20),
                                   onTap: () {
                                     if (path.isEmpty) return;
                                     if (kind == 'fav') {

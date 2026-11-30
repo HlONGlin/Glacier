@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../ui/kit.dart';
 import 'tag_models.dart';
 
 class TagInteractionHelpers {
@@ -19,27 +20,47 @@ class TagInteractionHelpers {
         final selected = Set<String>.from(initialSelected);
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
+            final primary = Theme.of(ctx).colorScheme.primary;
             return AlertDialog(
-              title: Text('编辑标签：${meta.name}'),
+              titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 6),
+              contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+              title: const Text(
+                '编辑标签',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              ),
               content: SizedBox(
                 width: 520,
                 child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final tag in allTags)
-                        FilterChip(
-                          label: Text(tag.name),
-                          selected: selected.contains(tag.id),
-                          onSelected: (enabled) => setDialogState(() {
-                            if (enabled) {
-                              selected.add(tag.id);
-                            } else {
-                              selected.remove(tag.id);
-                            }
-                          }),
-                        ),
+                      Text(
+                        meta.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13, color: AppThemeColors.subtext),
+                      ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final tag in allTags)
+                            _TagChoiceChip(
+                              label: tag.name,
+                              dotColor: Color(tag.colorValue),
+                              selected: selected.contains(tag.id),
+                              onTap: () => setDialogState(() {
+                                if (!selected.add(tag.id)) {
+                                  selected.remove(tag.id);
+                                }
+                              }),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -47,8 +68,9 @@ class TagInteractionHelpers {
               actions: [
                 TextButton(
                   onPressed: () => setDialogState(() => selected.clear()),
-                  child: const Text('清空'),
+                  child: Text('清空', style: TextStyle(color: primary)),
                 ),
+                const SizedBox(width: 4),
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(null),
                   child: const Text('取消'),
@@ -81,6 +103,8 @@ class TagInteractionHelpers {
 
     return showMenu<Tag>(
       context: context,
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       position: RelativeRect.fromLTRB(
         globalPosition.dx,
         globalPosition.dy,
@@ -90,7 +114,15 @@ class TagInteractionHelpers {
       items: tagsWithDirectory.map((tag) {
         return PopupMenuItem<Tag>(
           value: tag,
-          child: Text('存入：${tag.name}'),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.sell_outlined,
+                  size: 18, color: Color(tag.colorValue)),
+              const SizedBox(width: 10),
+              Flexible(child: Text('存入：${tag.name}')),
+            ],
+          ),
         );
       }).toList(),
     );
@@ -105,6 +137,9 @@ class TagInteractionHelpers {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (ctx) {
         final temp = Set<String>.from(initialSelected);
         var query = '';
@@ -130,12 +165,15 @@ class TagInteractionHelpers {
                             child: Text(
                               'Tag 筛选',
                               style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w700),
+                                  fontSize: 19, fontWeight: FontWeight.w700),
                             ),
                           ),
                           TextButton(
                             onPressed: () => setSheetState(() => temp.clear()),
-                            child: const Text('全部'),
+                            child: Text('全部',
+                                style: TextStyle(
+                                    color:
+                                        Theme.of(ctx2).colorScheme.primary)),
                           ),
                         ],
                       ),
@@ -157,9 +195,7 @@ class TagInteractionHelpers {
                                       setSheetState(() => query = ''),
                                   icon: const Icon(Icons.close, size: 18),
                                 ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          fillColor: AppThemeColors.chipBackground,
                         ),
                       ),
                     ),
@@ -167,25 +203,63 @@ class TagInteractionHelpers {
                       child: filtered.isEmpty
                           ? const Center(child: Text('没有匹配的标签'))
                           : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                               itemCount: filtered.length,
                               itemBuilder: (_, index) {
                                 final tag = filtered[index];
-                                return CheckboxListTile(
-                                  value: temp.contains(tag.id),
-                                  onChanged: (enabled) => setSheetState(() {
-                                    if (enabled == true) {
-                                      temp.add(tag.id);
-                                    } else {
-                                      temp.remove(tag.id);
-                                    }
-                                  }),
-                                  title: Text(tag.name),
-                                  secondary: CircleAvatar(
-                                    radius: 8,
-                                    backgroundColor: Color(tag.colorValue),
+                                final checked = temp.contains(tag.id);
+                                final first = index == 0;
+                                final last = index == filtered.length - 1;
+                                return Material(
+                                  color: AppThemeColors.glass,
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(first ? 18 : 0),
+                                    bottom: Radius.circular(last ? 18 : 0),
                                   ),
-                                  controlAffinity:
-                                      ListTileControlAffinity.trailing,
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: () => setSheetState(() {
+                                      if (checked) {
+                                        temp.remove(tag.id);
+                                      } else {
+                                        temp.add(tag.id);
+                                      }
+                                    }),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 16, vertical: 13),
+                                      decoration: BoxDecoration(
+                                        border: last
+                                            ? null
+                                            : Border(
+                                                bottom: BorderSide(
+                                                  color: AppThemeColors.divider,
+                                                  width: 0.5,
+                                                ),
+                                              ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          CircleAvatar(
+                                            radius: 8,
+                                            backgroundColor:
+                                                Color(tag.colorValue),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Text(tag.name,
+                                                style: const TextStyle(
+                                                    fontSize: 16)),
+                                          ),
+                                          if (checked)
+                                            Icon(Icons.check_rounded,
+                                                color: Theme.of(ctx2)
+                                                    .colorScheme
+                                                    .primary),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 );
                               },
                             ),
@@ -201,6 +275,8 @@ class TagInteractionHelpers {
                                   : '当前：已选 ${temp.length} 个 Tag',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 13, color: AppThemeColors.subtext),
                             ),
                           ),
                           TextButton(
@@ -227,5 +303,59 @@ class TagInteractionHelpers {
 
   static String storedPathLabel(Tag tag) {
     return p.basename(tag.localPath ?? '');
+  }
+}
+/// Pill-shaped tag option used in the edit-tags dialog.
+///
+/// A selected chip is tinted with the app accent and shows a check mark; an
+/// unselected one is a plain grey pill with the tag's colour dot.
+class _TagChoiceChip extends StatelessWidget {
+  final String label;
+  final Color dotColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _TagChoiceChip({
+    required this.label,
+    required this.dotColor,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? primary.withValues(alpha: AppThemeColors.dark ? 0.28 : 0.12)
+              : AppThemeColors.chipBackground,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (selected)
+              Icon(Icons.check_rounded, size: 16, color: primary)
+            else
+              CircleAvatar(radius: 5, backgroundColor: dotColor),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: selected ? primary : AppThemeColors.text,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

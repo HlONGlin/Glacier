@@ -156,9 +156,9 @@ class _MobileControlsOverlayState extends State<_MobileControlsOverlay> {
                             ),
                             SliderTheme(
                               data: SliderTheme.of(context).copyWith(
-                                activeTrackColor: Colors.redAccent,
+                                activeTrackColor: const Color(0xFF0A84FF),
                                 inactiveTrackColor: Colors.transparent,
-                                thumbColor: Colors.redAccent,
+                                thumbColor: Colors.white,
                                 thumbShape: const RoundSliderThumbShape(
                                     enabledThumbRadius: 6),
                                 trackShape: const _FullWidthSliderTrackShape(),
@@ -207,7 +207,9 @@ class _MobileControlsOverlayState extends State<_MobileControlsOverlay> {
                         constraints:
                             const BoxConstraints(minWidth: 36, minHeight: 36),
                         icon: Icon(
-                          _playing ? Icons.pause : Icons.play_arrow,
+                          _playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
                           color: Colors.white,
                         ),
                         onPressed: () {
@@ -282,8 +284,8 @@ class _MobileControlsOverlayState extends State<_MobileControlsOverlay> {
                             const BoxConstraints(minWidth: 36, minHeight: 36),
                         icon: Icon(
                           widget.autoNextAfterEnd
-                              ? Icons.skip_next
-                              : Icons.pause_circle_outline,
+                              ? Icons.skip_next_rounded
+                              : Icons.pause_circle_outline_rounded,
                           color: Colors.white,
                           size: 20,
                         ),
@@ -344,7 +346,7 @@ class _MobileControlsOverlayState extends State<_MobileControlsOverlay> {
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
                             widthFactor: playedValue.clamp(0.0, 1.0),
-                            child: Container(color: Colors.redAccent),
+                            child: Container(color: const Color(0xFF0A84FF)),
                           ),
                         ),
                       ),

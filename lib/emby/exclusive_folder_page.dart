@@ -6,7 +6,6 @@ class _EmbyExclusiveFolderPage extends StatefulWidget {
   final String folderId;
   final bool favoritesMode;
   final _FolderPageSeed? initialSeed;
-  final _EmbyPaletteMode paletteMode;
 
   const _EmbyExclusiveFolderPage({
     required this.account,
@@ -14,7 +13,6 @@ class _EmbyExclusiveFolderPage extends StatefulWidget {
     required this.folderId,
     this.favoritesMode = false,
     this.initialSeed,
-    required this.paletteMode,
   });
 
   @override

@@ -96,6 +96,7 @@ class FavoritesPage extends StatefulWidget {
 }
 
 class _FavoritesPageState extends State<FavoritesPage> {
+  static const double _viewSwitcherExtent = 48;
   bool _loading = true;
   Object? _loadError;
   bool _reloading = false;
@@ -104,6 +105,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
   String _favoritesQuery = '';
   bool _favoritesSearchExpanded = false;
   bool _favoritesGrid = true;
+  bool _gridPinchEnabled = false;
+  int? _gridColumns;
+  final _scrollController = ScrollController();
   bool _autoEnteredLast = false;
   int _favoritesCoverWarmEpoch = 0;
 
@@ -120,8 +124,12 @@ class _FavoritesPageState extends State<FavoritesPage> {
     if (_reloading) return;
     _reloading = true;
     var tagEnabled = _tagEnabled;
+    var gridPinchEnabled = _gridPinchEnabled;
+    var gridColumns = _gridColumns;
     try {
       tagEnabled = await AppSettings.getTagEnabled();
+      gridPinchEnabled = await AppSettings.getGridPinchEnabled();
+      gridColumns = await AppSettings.getFavoritesGridColumns();
     } catch (_) {
       // ignore and keep current UI state
     }
@@ -131,6 +139,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
       setState(() {
         _list = list;
         _tagEnabled = tagEnabled;
+        _gridPinchEnabled = gridPinchEnabled;
+        _gridColumns = gridColumns;
         _loadError = null;
         _loading = false;
       });
@@ -152,6 +162,12 @@ class _FavoritesPageState extends State<FavoritesPage> {
       _autoEnteredLast = true;
       await _tryAutoEnterLastFavorite();
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   static List<String> _orderedCollectionSources(FavoriteCollection c) =>
@@ -422,9 +438,115 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }
   }
 
+  Widget _buildFavoritesViewSwitcher() {
+    return SizedBox(
+      height: _viewSwitcherExtent,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: lg.GlassSegmentedControl(
+          height: 36,
+          segments: const [
+            lg.GlassSegment(label: '卡片'),
+            lg.GlassSegment(label: '列表'),
+          ],
+          selectedIndex: _favoritesGrid ? 0 : 1,
+          onSegmentSelected: (index) {
+            if (_favoritesGrid == (index == 0)) return;
+            if (_scrollController.hasClients) _scrollController.jumpTo(0);
+            setState(() => _favoritesGrid = index == 0);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFavoritesScrollView(List<FavoriteCollection> shown) {
+    return AppViewport(
+      child: LayoutBuilder(builder: (context, constraints) {
+        const spacing = 12.0;
+        final width = max(0.0, constraints.maxWidth - 2 * spacing);
+        final columns =
+            _gridColumns ?? _automaticGridColumns(width, 260, spacing);
+        final content = CustomScrollView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            PinnedHeaderSliver(
+              child: ColoredBox(
+                color: AppThemeColors.bg,
+                child: _buildFavoritesViewSwitcher(),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+              sliver: _favoritesGrid
+                  ? SliverGrid.builder(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisSpacing: spacing,
+                        crossAxisSpacing: spacing,
+                      ),
+                      itemCount: shown.length,
+                      itemBuilder: (_, index) {
+                        final collection = shown[index];
+                        return _CollectionCard(
+                          key: ValueKey(collection.id),
+                          c: collection,
+                          onOpen: () => _openCollection(collection),
+                          onSecondary: (position) => _ctx(collection, position),
+                        );
+                      },
+                    )
+                  : SliverList.builder(
+                      itemCount: shown.length,
+                      itemBuilder: (_, index) {
+                        final collection = shown[index];
+                        return _BrowseGroupedRow(
+                          key: ValueKey(collection.id),
+                          first: index == 0,
+                          last: index == shown.length - 1,
+                          builder: (radius) => _CollectionListTile(
+                            c: collection,
+                            borderRadius: radius,
+                            onOpen: () => _openCollection(collection),
+                            onSecondary: (position) =>
+                                _ctx(collection, position),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
+        if (!_favoritesGrid || !_gridPinchEnabled) return content;
+        return _GridPinch(
+          onStep: (step) {
+            final current = _gridColumns ?? columns;
+            final next =
+                (current + step).clamp(_minGridColumns, _maxGridColumns);
+            if (next == current) return;
+            setState(() => _gridColumns = next);
+            _keepGridRowVisible(
+              _scrollController,
+              headerExtent: _viewSwitcherExtent + 8,
+              oldColumns: columns,
+              newColumns: next,
+              oldStride: _gridRowStride(width, columns, spacing, 1),
+              newStride: _gridRowStride(width, next, spacing, 1),
+            );
+            unawaited(AppSettings.setFavoritesGridColumns(next));
+          },
+          child: content,
+        );
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final shown = _filteredCollections();
+    final hasScrollableContent =
+        !_loading && _loadError == null && shown.isNotEmpty;
     final hasFilterState = _favoritesQuery.trim().isNotEmpty;
     final backgroundGradient = AppThemeColors.backgroundGradient;
     final statusStyle = AppThemeColors.statusBarStyle;
@@ -462,45 +584,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       )
                     : RefreshIndicator(
                         onRefresh: _reload,
-                        child: AppViewport(
-                          child: _favoritesGrid
-                              ? GridView.builder(
-                                  padding: const EdgeInsets.all(12),
-                                  cacheExtent: 900,
-                                  gridDelegate:
-                                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                                    maxCrossAxisExtent: 360,
-                                    mainAxisSpacing: 12,
-                                    crossAxisSpacing: 12,
-                                    childAspectRatio: 1.35,
-                                  ),
-                                  itemCount: shown.length,
-                                  itemBuilder: (_, i) {
-                                    final c = shown[i];
-                                    return _CollectionCard(
-                                      key: ValueKey(c.id),
-                                      c: c,
-                                      onOpen: () => _openCollection(c),
-                                      onSecondary: (pos) => _ctx(c, pos),
-                                    );
-                                  },
-                                )
-                              : ListView.separated(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                                  itemCount: shown.length,
-                                  separatorBuilder: (_, __) =>
-                                      const SizedBox(height: 10),
-                                  itemBuilder: (_, i) {
-                                    final c = shown[i];
-                                    return _CollectionListTile(
-                                      c: c,
-                                      onOpen: () => _openCollection(c),
-                                      onSecondary: (pos) => _ctx(c, pos),
-                                    );
-                                  },
-                                ),
-                        ),
+                        child: _buildFavoritesScrollView(shown),
                       );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -519,132 +603,134 @@ class _FavoritesPageState extends State<FavoritesPage> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                  child: Glass(
-                    radius: 16,
-                    blur: 16,
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                '收藏夹控制台',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _BrowseToolbarTitle(
+                              '收藏夹',
+                              collapseExtent: _viewSwitcherExtent,
+                              controller: hasScrollableContent
+                                  ? _scrollController
+                                  : null,
                             ),
-                            IconButton(
-                              tooltip: _favoritesSearchExpanded ||
+                          ),
+                          IconButton(
+                            tooltip: _favoritesSearchExpanded ||
+                                    _favoritesQuery.trim().isNotEmpty
+                                ? '收起搜索'
+                                : '展开搜索',
+                            onPressed: () => setState(() {
+                              final showing = _favoritesSearchExpanded ||
+                                  _favoritesQuery.trim().isNotEmpty;
+                              if (showing) {
+                                _favoritesQuery = '';
+                                _favoritesSearchExpanded = false;
+                              } else {
+                                _favoritesSearchExpanded = true;
+                              }
+                            }),
+                            icon: Icon(
+                              _favoritesSearchExpanded ||
                                       _favoritesQuery.trim().isNotEmpty
-                                  ? '收起搜索'
-                                  : '展开搜索',
-                              onPressed: () => setState(() {
-                                final showing = _favoritesSearchExpanded ||
-                                    _favoritesQuery.trim().isNotEmpty;
-                                if (showing) {
-                                  _favoritesQuery = '';
-                                  _favoritesSearchExpanded = false;
-                                } else {
-                                  _favoritesSearchExpanded = true;
-                                }
-                              }),
-                              icon: Icon(
-                                _favoritesSearchExpanded ||
-                                        _favoritesQuery.trim().isNotEmpty
-                                    ? Icons.close
-                                    : Icons.search,
-                              ),
+                                  ? Icons.close
+                                  : Icons.search,
                             ),
-                            TopActionMenu<String>(
-                              tooltip: '更多',
-                              items: [
+                          ),
+                          IconButton(
+                            tooltip: '新建收藏夹',
+                            onPressed: _newCollection,
+                            icon: const Icon(Icons.add),
+                          ),
+                          TopActionMenu<String>(
+                            tooltip: '更多',
+                            items: [
+                              const TopActionMenuItem(
+                                  value: 'history',
+                                  icon: Icons.history,
+                                  label: '历史记录'),
+                              const TopActionMenuItem(
+                                  value: 'settings',
+                                  icon: Icons.settings_outlined,
+                                  label: '设置'),
+                              if (_tagEnabled)
                                 const TopActionMenuItem(
-                                    value: 'history',
-                                    icon: Icons.history,
-                                    label: '历史记录'),
-                                const TopActionMenuItem(
-                                    value: 'settings',
-                                    icon: Icons.settings_outlined,
-                                    label: '设置'),
-                                if (_tagEnabled)
-                                  const TopActionMenuItem(
-                                      value: 'tags',
-                                      icon: Icons.sell_outlined,
-                                      label: '标签管理'),
-                                const TopActionMenuItem(
-                                    value: 'webdav',
-                                    icon: Icons.cloud_outlined,
-                                    label: 'WebDAV'),
-                                const TopActionMenuItem(
-                                    value: 'emby',
-                                    icon: Icons.video_library_outlined,
-                                    label: 'Emby'),
-                                const TopActionMenuItem(
-                                    value: 'refresh',
-                                    icon: Icons.refresh,
-                                    label: '刷新'),
-                              ],
-                              onSelected: (v) async {
-                                switch (v) {
-                                  case 'history':
-                                    await Navigator.push(
+                                    value: 'tags',
+                                    icon: Icons.sell_outlined,
+                                    label: '标签管理'),
+                              const TopActionMenuItem(
+                                  value: 'webdav',
+                                  icon: Icons.cloud_outlined,
+                                  label: 'WebDAV'),
+                              const TopActionMenuItem(
+                                  value: 'emby',
+                                  icon: Icons.video_library_outlined,
+                                  label: 'Emby'),
+                              const TopActionMenuItem(
+                                  value: 'refresh',
+                                  icon: Icons.refresh,
+                                  label: '刷新'),
+                            ],
+                            onSelected: (v) async {
+                              switch (v) {
+                                case 'history':
+                                  await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) => const HistoryPage()));
+                                  break;
+                                case 'settings':
+                                  await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) =>
+                                              const SettingsPage()));
+                                  await _reload();
+                                  break;
+                                case 'tags':
+                                  if (!mounted) return;
+                                  await showAdaptivePanel<void>(
+                                    context: context,
+                                    barrierLabel: 'tag_manager',
+                                    child: TagManagerPage(
+                                      onOpenItem: (item) => openTagTarget(
                                         context,
-                                        MaterialPageRoute(
-                                            builder: (_) =>
-                                                const HistoryPage()));
-                                    break;
-                                  case 'settings':
-                                    await Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) =>
-                                                const SettingsPage()));
-                                    await _reload();
-                                    break;
-                                  case 'tags':
-                                    if (!mounted) return;
-                                    await showAdaptivePanel<void>(
-                                      context: context,
-                                      barrierLabel: 'tag_manager',
-                                      child: TagManagerPage(
-                                        onOpenItem: (item) => openTagTarget(
-                                          context,
-                                          item,
-                                          openFolder: openTagSourceAsFolder,
-                                        ),
-                                        onLocateItem: (item) => locateTagTarget(
-                                          context,
-                                          item,
-                                          openFolder: openTagSourceAsFolder,
-                                        ),
+                                        item,
+                                        openFolder: openTagSourceAsFolder,
                                       ),
-                                    );
-                                    break;
-                                  case 'webdav':
-                                    if (!mounted) return;
-                                    await Navigator.push(
-                                        context, WebDavPage.routeNoAnim());
-                                    break;
-                                  case 'emby':
-                                    if (!mounted) return;
-                                    await _openEmbyPageWithUi(context);
-                                    break;
-                                  case 'refresh':
-                                    await _reload();
-                                    break;
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                        if (_favoritesSearchExpanded ||
-                            _favoritesQuery.trim().isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          TextField(
+                                      onLocateItem: (item) => locateTagTarget(
+                                        context,
+                                        item,
+                                        openFolder: openTagSourceAsFolder,
+                                      ),
+                                    ),
+                                  );
+                                  break;
+                                case 'webdav':
+                                  if (!mounted) return;
+                                  await Navigator.push(
+                                      context, WebDavPage.routeNoAnim());
+                                  break;
+                                case 'emby':
+                                  if (!mounted) return;
+                                  await _openEmbyPageWithUi(context);
+                                  break;
+                                case 'refresh':
+                                  await _reload();
+                                  break;
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      if (_favoritesSearchExpanded ||
+                          _favoritesQuery.trim().isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: TextField(
                             onChanged: (v) =>
                                 setState(() => _favoritesQuery = v),
                             decoration: InputDecoration(
@@ -663,29 +749,16 @@ class _FavoritesPageState extends State<FavoritesPage> {
                                       onPressed: () =>
                                           setState(() => _favoritesQuery = ''),
                                     ),
-                              border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12)),
+                              fillColor: AppThemeColors.chipBackground,
                               isDense: true,
                             ),
                           ),
-                        ],
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-                FilterBar(
-                  children: [
-                    ControlChip(
-                      icon: _favoritesGrid
-                          ? Icons.grid_view_outlined
-                          : Icons.view_list_outlined,
-                      label: _favoritesGrid ? '卡片' : '列表',
-                      selected: true,
-                      onTap: () =>
-                          setState(() => _favoritesGrid = !_favoritesGrid),
-                    ),
-                  ],
-                ),
+                if (!hasScrollableContent) _buildFavoritesViewSwitcher(),
                 if (hasFilterState)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -717,11 +790,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
               ],
             ),
           ),
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _newCollection,
-          icon: const Icon(Icons.create_new_folder_outlined),
-          label: const Text('新建收藏夹'),
         ),
       ),
     );
@@ -781,34 +849,88 @@ class _CollectionCard extends StatelessWidget {
             : box.localToGlobal(box.size.center(Offset.zero));
         onSecondary(pos);
       },
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: Glass(
-        radius: 18,
+        radius: 20,
         blur: 0,
         padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            Expanded(child: _collectionCover(c)),
-            ListTile(
-              dense: true,
-              title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle:
-                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: Builder(
-                builder: (btnCtx) => IconButton(
-                  icon: const Icon(Icons.more_horiz),
-                  onPressed: () {
-                    final box = btnCtx.findRenderObject() as RenderBox?;
-                    final pos = box == null
-                        ? Offset.zero
-                        : box.localToGlobal(Offset.zero);
-                    onSecondary(pos);
-                  },
+        child: LayoutBuilder(builder: (context, constraints) {
+          final compact = constraints.maxWidth < 110;
+          final inset = compact ? 6.0 : 12.0;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              _collectionCover(c),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0xCC000000)],
+                    stops: [0.48, 1],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+              Positioned(
+                left: inset,
+                right: inset,
+                bottom: inset,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      c.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: compact ? 12 : 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (!compact) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xDFFFFFFF),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Builder(
+                  builder: (btnCtx) => IconButton(
+                    tooltip: '更多操作',
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(36),
+                      padding: EdgeInsets.zero,
+                      iconSize: compact ? 16 : 20,
+                      backgroundColor: const Color(0x66000000),
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.more_horiz),
+                    onPressed: () {
+                      final box = btnCtx.findRenderObject() as RenderBox?;
+                      final pos = box == null
+                          ? Offset.zero
+                          : box.localToGlobal(Offset.zero);
+                      onSecondary(pos);
+                    },
+                  ),
+                ),
+              ),
+            ],
+          );
+        }),
       ),
     );
   }
@@ -816,11 +938,13 @@ class _CollectionCard extends StatelessWidget {
 
 class _CollectionListTile extends StatelessWidget {
   final FavoriteCollection c;
+  final BorderRadius borderRadius;
   final VoidCallback onOpen;
   final void Function(Offset globalPos) onSecondary;
 
   const _CollectionListTile({
     required this.c,
+    required this.borderRadius,
     required this.onOpen,
     required this.onSecondary,
   });
@@ -838,15 +962,13 @@ class _CollectionListTile extends StatelessWidget {
             : box.localToGlobal(box.size.center(Offset.zero));
         onSecondary(pos);
       },
-      borderRadius: BorderRadius.circular(14),
-      child: Glass(
-        radius: 14,
-        blur: 0,
+      borderRadius: borderRadius,
+      child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: SizedBox(
                 width: 72,
                 height: 72,

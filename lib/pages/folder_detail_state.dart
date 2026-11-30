@@ -11,6 +11,7 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
   // 🔥 1. 新增：滚动控制器和位置记录
   final ScrollController _scrollController = ScrollController();
   final Map<int, double> _scrollOffsets = {};
+  bool _gridPinchEnabled = false;
 
   final List<NavCtx> _stack = const [NavCtx.root()].toList();
   int _deferredInitialNavToken = 0;
@@ -115,70 +116,31 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
     _entryAnchorKeys.removeWhere((k, _) => !aliveKeys.contains(k));
   }
 
-  int _gridCrossAxisCount({
-    required double viewportWidth,
-    required double horizontalPadding,
-    required double maxCrossAxisExtent,
-    required double crossAxisSpacing,
-  }) {
-    final usableWidth =
-        (viewportWidth - horizontalPadding * 2).clamp(1.0, 20000.0);
-    int count = ((usableWidth + crossAxisSpacing) /
-            (maxCrossAxisExtent + crossAxisSpacing))
-        .floor();
-    if (count < 1) count = 1;
-    return count;
-  }
+  double _estimateScrollOffsetForIndex(int index, List<Entry> entries) {
+    const header = _folderFilterBarHeight;
+    if (_active.viewMode == ViewMode.list) return header + 8 + index * 88;
 
-  double _estimateScrollOffsetForIndex(int index) {
-    final viewportWidth = MediaQuery.of(context).size.width;
-    if (index <= 0) return 0;
-    switch (_active.viewMode) {
-      case ViewMode.list:
-        const topPadding = 8.0;
-        const estimatedItemExtent = 88.0;
-        return topPadding + index * estimatedItemExtent;
-      case ViewMode.gallery:
-        const horizontalPadding = 12.0;
-        const maxCrossAxisExtent = 420.0;
-        const crossAxisSpacing = 12.0;
-        const mainAxisSpacing = 12.0;
-        const childAspectRatio = 1.45;
-        final crossAxisCount = _gridCrossAxisCount(
-          viewportWidth: viewportWidth,
-          horizontalPadding: horizontalPadding,
-          maxCrossAxisExtent: maxCrossAxisExtent,
-          crossAxisSpacing: crossAxisSpacing,
-        );
-        final usableWidth =
-            (viewportWidth - horizontalPadding * 2).clamp(1.0, 20000.0);
-        final tileWidth =
-            (usableWidth - (crossAxisCount - 1) * crossAxisSpacing) /
-                crossAxisCount;
-        final tileHeight = tileWidth / childAspectRatio;
-        final row = index ~/ crossAxisCount;
-        return horizontalPadding + row * (tileHeight + mainAxisSpacing);
-      case ViewMode.grid:
-        const horizontalPadding = 12.0;
-        const maxCrossAxisExtent = 220.0;
-        const crossAxisSpacing = 10.0;
-        const mainAxisSpacing = 10.0;
-        const childAspectRatio = 0.95;
-        final crossAxisCount = _gridCrossAxisCount(
-          viewportWidth: viewportWidth,
-          horizontalPadding: horizontalPadding,
-          maxCrossAxisExtent: maxCrossAxisExtent,
-          crossAxisSpacing: crossAxisSpacing,
-        );
-        final usableWidth =
-            (viewportWidth - horizontalPadding * 2).clamp(1.0, 20000.0);
-        final tileWidth =
-            (usableWidth - (crossAxisCount - 1) * crossAxisSpacing) /
-                crossAxisCount;
-        final tileHeight = tileWidth / childAspectRatio;
-        final row = index ~/ crossAxisCount;
-        return horizontalPadding + row * (tileHeight + mainAxisSpacing);
+    final size = MediaQuery.sizeOf(context);
+    final safeArea = MediaQuery.paddingOf(context);
+    final width = max(0.0, size.width - safeArea.horizontal - 24);
+    final layout = _folderGridLayout(width);
+    if (_active.viewMode == ViewMode.gallery) {
+      var offset = header + 12;
+      final rows = _folderGalleryRows(entries, layout.crossAxisCount);
+      for (final row in rows) {
+        if (index < row.end) return offset;
+        offset += _folderGalleryRowHeight(row.isDirectory, width, layout) +
+            _folderGalleryRowSpacing(row.isDirectory);
+      }
+      return offset;
     }
+    final stride = _gridRowStride(
+      width,
+      layout.crossAxisCount,
+      layout.crossAxisSpacing,
+      layout.childAspectRatio,
+    );
+    return header + 12 + (index ~/ layout.crossAxisCount) * stride;
   }
 
   bool _isEntrySelected(Entry e) =>
@@ -837,11 +799,17 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
 
   Future<void> _reloadDynamicSettings() async {
     bool tagEnabled = _tagEnabled;
+    bool gridPinchEnabled = _gridPinchEnabled;
     try {
       tagEnabled = await AppSettings.getTagEnabled();
+      gridPinchEnabled = await AppSettings.getGridPinchEnabled();
     } catch (_) {}
-    if (mounted && tagEnabled != _tagEnabled) {
-      setState(() => _tagEnabled = tagEnabled);
+    if (mounted &&
+        (tagEnabled != _tagEnabled || gridPinchEnabled != _gridPinchEnabled)) {
+      setState(() {
+        _tagEnabled = tagEnabled;
+        _gridPinchEnabled = gridPinchEnabled;
+      });
     }
     await _loadPerDirectoryDisplaySettings();
   }
@@ -863,22 +831,7 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
     _persistPerDirectoryDisplaySettings();
   }
 
-  String get _title {
-    if (_stack.length == 1) return widget.collection.name;
-    final cur = _stack.last;
-    if (cur.kind == CtxKind.local) return p.basename(cur.localDir ?? '');
-    if (cur.kind == CtxKind.webdav) {
-      final rel = cur.wdRel.endsWith('/')
-          ? cur.wdRel.substring(0, cur.wdRel.length - 1)
-          : cur.wdRel;
-      return rel.isEmpty ? 'WebDAV' : p.basename(rel);
-    }
-    if (cur.kind == CtxKind.emby) {
-      final t = (cur.title ?? '').trim();
-      return t.isEmpty ? widget.collection.name : t;
-    }
-    return widget.collection.name;
-  }
+  String get _title => _folderLabel(_stack.last);
 
   @override
   void initState() {
@@ -1596,6 +1549,7 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
     final scopedError = _usingScopeSearch ? _scopeSearchError : null;
     final selectedVisible = _selectedEntriesFrom(list);
     final selectedCount = selectedVisible.length;
+    final hasScrollableContent = !_loading && list.isNotEmpty;
 
     final body = _loading
         ? _buildImmersiveLoadingBody()
@@ -1654,13 +1608,14 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
             child: SafeArea(
               child: Column(
                 children: [
-                  _buildFolderHeaderGlass(hasQuery: hasQuery),
-                  _buildFolderFilterBar(),
-                  if (hasFilterState)
+                  _buildFolderHeaderGlass(
+                    hasQuery: hasQuery,
+                    hasScrollableContent: hasScrollableContent,
+                  ),
+                  if (!hasScrollableContent) _buildFolderFilterBar(),
+                  if (hasQuery)
                     _buildFolderFilterSummary(
-                      hasQuery: hasQuery,
                       hasScopeInfo: hasScopeInfo,
-                      hasTagFilter: hasTagFilter,
                       scopedLoading: scopedLoading,
                     ),
                   Expanded(child: body),

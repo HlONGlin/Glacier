@@ -1277,15 +1277,17 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
     final isLight = _bg == Colors.white;
     return BoxDecoration(
       borderRadius: BorderRadius.circular(999),
-      color: (isLight ? Colors.white : Colors.black).withValues(alpha: 0.6),
+      color: (isLight ? Colors.white : const Color(0xFF1C1C1E))
+          .withValues(alpha: 0.72),
       border: Border.all(color: Colors.white24, width: 0.5),
     );
   }
 
   BoxDecoration _pageIndicatorDecoration() {
     return BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      color: Colors.black45,
+      borderRadius: BorderRadius.circular(999),
+      color: const Color(0xFF1C1C1E).withValues(alpha: 0.72),
+      border: Border.all(color: Colors.white24, width: 0.5),
     );
   }
 
@@ -1342,9 +1344,11 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
         top: top,
         child: Material(
           type: MaterialType.card,
-          color: isLight ? Colors.white : const Color(0xFF111111),
-          elevation: 10,
-          borderRadius: BorderRadius.circular(10),
+          color: isLight ? Colors.white : const Color(0xFF1C1C1E),
+          elevation: 6,
+          shadowColor: Colors.black38,
+          surfaceTintColor: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
           child: SizedBox(
             width: menuWidth,
             child: Column(
@@ -1429,9 +1433,11 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
         top: top,
         child: Material(
           type: MaterialType.card,
-          color: isLight ? Colors.white : const Color(0xFF111111),
-          elevation: 10,
-          borderRadius: BorderRadius.circular(10),
+          color: isLight ? Colors.white : const Color(0xFF1C1C1E),
+          elevation: 6,
+          shadowColor: Colors.black38,
+          surfaceTintColor: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
           child: SizedBox(
             width: menuWidth,
             child: Column(
@@ -1527,9 +1533,11 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
               top: top,
               child: Material(
                 type: MaterialType.card,
-                color: isLight ? Colors.white : const Color(0xFF111111),
-                elevation: 10,
-                borderRadius: BorderRadius.circular(10),
+                color: isLight ? Colors.white : const Color(0xFF1C1C1E),
+                elevation: 6,
+                shadowColor: Colors.black38,
+                surfaceTintColor: Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
                 child: SizedBox(
                   width: menuWidth,
                   child: Column(
@@ -1922,7 +1930,9 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                                           decoration: _pillDecoration(),
                                           child: IconButton(
                                             tooltip: '返回',
-                                            icon: const Icon(Icons.arrow_back,
+                                            icon: const Icon(
+                                                Icons.arrow_back_ios_new_rounded,
+                                                size: 20,
                                                 color: Colors.white),
                                             onPressed: _popWithCurrentSource,
                                           ),
@@ -1934,7 +1944,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                                             child: IconButton(
                                               tooltip: '旋转屏幕',
                                               icon: const Icon(
-                                                  Icons.screen_rotation,
+                                                  Icons.screen_rotation_rounded,
                                                   color: Colors.white),
                                               onPressed: _toggleLandscape,
                                             ),
@@ -1974,7 +1984,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                                     decoration: _pageIndicatorDecoration(),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 4),
+                                          horizontal: 12, vertical: 4),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
@@ -1987,7 +1997,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                                               iconSize: 20,
                                               color: Colors.white,
                                               icon: const Icon(
-                                                  Icons.chevron_left),
+                                                  Icons.chevron_left_rounded),
                                               tooltip: '上一张',
                                             ),
                                           ValueListenableBuilder<int>(
@@ -2017,7 +2027,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                                               iconSize: 20,
                                               color: Colors.white,
                                               icon: const Icon(
-                                                  Icons.chevron_right),
+                                                  Icons.chevron_right_rounded),
                                               tooltip: '下一张',
                                             ),
                                         ],

@@ -1,104 +1,118 @@
-# Glacier
+<h1 align="center"><img src="assets/icon/icon.png" width="36" alt="" /> Glacier</h1>
+
+<p align="center">面向 Android 的媒体浏览器与播放器，支持本地目录、WebDAV 和 Emby。</p>
+
+<p align="center"><strong><a href="https://github.com/HlONGlin/Glacier/releases">Android 下载</a></strong> · <a href="ANDROID_WALKTHROUGH.md">真机使用指南</a> · <a href="#开发">本地构建</a></p>
+
+<p align="center"><img src="assets/feature/readme/glacier-preview.jpg" width="800" alt="Glacier 真机预览：目录画廊、Emby 专属首页和影片详情" /></p>
+
+<p align="center"><sub>查看原图：<a href="assets/feature/readme/emby-layout-gallery.png">目录画廊</a> · <a href="assets/feature/readme/emby-home-top.png">Emby 首页</a> · <a href="assets/feature/readme/sea-video-details.png">影片详情</a></sub></p>
+
+## 主要功能
+
+- **多种媒体来源**：浏览本地目录、WebDAV 和 Emby 媒体库。
+- **按自己的方式浏览**：搜索、标签筛选和排序；目录提供列表、画廊与网格三种布局。
+- **顺手的图片查看**：支持缩放、分页与连续浏览，返回目录时定位到上次浏览项。
+- **完整的移动播放体验**：横竖屏播放、倍速、手势跳转、字幕、播放列表和续播。
+- **Emby 专属界面**：从媒体库和继续观看进入内容，并查看影片与剧集详情。
+- **资料由自己掌握**：导出或恢复账号、收藏、标签与设置；账号凭据可使用口令加密后备份。
+
+## 横屏播放器
+
+<p align="center"><a href="assets/feature/readme/sea-player-landscape.jpg"><img src="assets/feature/readme/sea-player-landscape.gif" width="800" alt="Emby 测试库视频横屏播放实录，含播放控制和进度条" /></a></p>
+
+<p align="center"><sub>Emby 测试库真机实录 · <a href="assets/feature/readme/sea-player-landscape.jpg">查看静态截图</a></sub></p>
+
+## Emby 界面
+
+从专属首页进入媒体库，在分类、文件夹和图片视图之间切换。Emby 展示素材均来自测试库，由 Android 真机截取。
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/feature/readme/emby-library-categories.jpg" width="240" alt="Emby 媒体库分类" /><br /><sub>媒体库分类</sub></td>
+    <td align="center"><img src="assets/feature/readme/emby-library-folders.jpg" width="240" alt="Emby Photos 和 Videos 媒体目录" /><br /><sub>媒体目录</sub></td>
+    <td align="center"><img src="assets/feature/readme/emby-photos.jpg" width="240" alt="Emby 图片媒体视图" /><br /><sub>图片视图</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>查看 Emby 首页滚动后的画面</summary>
+
+<p align="center"><a href="assets/feature/readme/emby-home-scroll.png"><img src="assets/feature/readme/emby-home-scroll.png" width="280" alt="Emby 首页滚动后的资源库内容" /></a></p>
+
+</details>
+
+## 目录布局
+
+同一个图片目录可以随时切换三种布局：列表便于查看文件名，画廊突出单张预览，网格便于快速浏览。
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/feature/readme/emby-layout-list.png" width="240" alt="图片目录列表布局" /><br /><sub>列表</sub></td>
+    <td align="center"><img src="assets/feature/readme/emby-layout-gallery.png" width="240" alt="图片目录画廊布局" /><br /><sub>画廊</sub></td>
+    <td align="center"><img src="assets/feature/readme/emby-layout-grid.png" width="240" alt="图片目录网格布局" /><br /><sub>网格</sub></td>
+  </tr>
+</table>
+
+## 视频与播放控制
+
+从影片详情进入播放，或从上次进度继续观看。示例影片没有可用的字幕轨道。
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/feature/readme/sea-video-details.png" width="240" alt="海岸动画详情和媒体信息" /><br /><sub>影片详情</sub></td>
+    <td align="center"><img src="assets/feature/readme/sea-player-portrait.jpg" width="240" alt="海岸动画竖屏播放器" /><br /><sub>竖屏播放</sub></td>
+    <td align="center"><img src="assets/feature/readme/sea-resume.jpg" width="240" alt="从 06:06 继续播放海岸动画" /><br /><sub>从 06:06 续播</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/feature/readme/sea-playlist-full.png" width="240" alt="海岸动画播放列表" /><br /><sub>播放列表</sub></td>
+    <td align="center"><img src="assets/feature/readme/sea-subtitles-full.png" width="240" alt="字幕选择面板，显示当前视频没有可用字幕" /><br /><sub>字幕面板</sub></td>
+    <td align="center"><img src="assets/feature/readme/emby-videos-top.png" width="240" alt="Emby Videos 列表首屏" /><br /><sub>Videos 列表（共 15 项）</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>Videos 列表下滑后的其余项目</summary>
 
 <p align="center">
-  <img src="assets/icon/icon.png" width="104" alt="Glacier 应用图标" />
+  <a href="assets/feature/readme/emby-videos-scroll.png"><img src="assets/feature/readme/emby-videos-scroll.png" width="280" alt="Emby Videos 列表下滑后的其余项目" /></a>
 </p>
 
-<p align="center">
-  <strong>把本地媒体、WebDAV 与 Emby 收进一个轻快的浏览与播放体验。</strong>
-</p>
+</details>
 
-<p align="center">
-  <a href="https://github.com/HlONGlin/Glacier/releases/tag/v2.04">下载 Android 版 v2.04</a>
-  &nbsp;·&nbsp; Flutter 项目
-</p>
+完整操作步骤见[真机使用指南](ANDROID_WALKTHROUGH.md)。
 
-Glacier 是一款以 Android 为主要目标平台的媒体浏览与播放应用。你可以整理常用媒体入口，在图片和视频目录中搜索、筛选，并从统一的界面继续浏览或播放。
+## 开发
 
-## 下载
-
-| 设备架构 | APK |
-| --- | --- |
-| ARM 64 位 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.04/app-arm64-v8a-release.apk) |
-| ARM 32 位 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.04/app-armeabi-v7a-release.apk) |
-| x86_64 | [下载](https://github.com/HlONGlin/Glacier/releases/download/v2.04/app-x86_64-release.apk) |
-
-查看[完整发布说明](https://github.com/HlONGlin/Glacier/releases/tag/v2.04)。
-
-## 应用截图
-
-<p align="center">
-  <img src="assets/feature/01_dashboard.jpg" width="30%" alt="收藏夹首页" />
-  <img src="assets/feature/02_menu.jpg" width="30%" alt="快捷菜单" />
-  <img src="assets/feature/03_browser.jpg" width="30%" alt="媒体目录浏览" />
-</p>
-<p align="center">
-  <img src="assets/feature/04_video_playlist.jpg" width="30%" alt="视频播放目录" />
-  <img src="assets/feature/05_playlist_panel.jpg" width="30%" alt="播放列表面板" />
-  <img src="assets/feature/06_image_viewer.jpg" width="30%" alt="图片查看器" />
-</p>
-
-## 功能
-
-### 多来源媒体库
-
-- **本地目录**：浏览图片与视频，发现同目录字幕文件。
-- **WebDAV**：访问远程目录及媒体，支持封面与缓存。
-- **Emby**：浏览媒体库、继续播放、同步封面与播放进度，并支持字幕轨道和播放会话。
-- 通过收藏夹集中管理常用目录和媒体入口。
-
-### 浏览与播放
-
-- 列表和图片视图、搜索、标签筛选与排序。
-- 图片沉浸式查看、连续浏览与位置恢复。
-- 视频倍速、字幕、播放历史和进度恢复。
-- 播放时查看目录并快速切换媒体。
-- 移动端方向控制与屏幕方向锁定。
-
-### 管理与隐私
-
-- 管理标签、历史记录和媒体缓存。
-- 导出日志，备份与恢复账号、收藏及设置。
-- 设置页提供离线文件管理。
-- Emby 专属界面的媒体删除开关默认关闭。开启后仍会受服务器权限控制，执行删除前需要确认。
-- 账号密码等敏感信息通过安全存储保存。
-
-## 本地运行
-
-需要安装 Flutter SDK。Dart SDK 版本范围为 `>=3.3.0 <4.0.0`。
+开发环境：Flutter `3.50.1`、Dart `3.14.0`、JDK 17 和 Android SDK。
 
 ```bash
 flutter pub get
-flutter run -d android
+flutter run
 ```
 
-检查代码并构建 Android APK：
+运行测试：
 
 ```bash
-flutter analyze lib
+flutter test
+```
+
+构建 Android APK：
+
+```bash
 flutter build apk --release
 ```
 
-通用 APK 输出位置为 `build/app/outputs/flutter-apk/app-release.apk`。
+APK 输出到 `build/app/outputs/flutter-apk/app-release.apk`。覆盖安装需要使用与设备上现有应用相同的签名。
 
-## 技术栈
+## 技术与目录
 
-- Flutter 与 Dart
-- `media_kit`、`media_kit_video`、`video_player`
-- `shared_preferences`、`flutter_secure_storage`
-- `file_picker`、`path_provider`、`video_thumbnail`
+Glacier 使用 Flutter 构建，玻璃质感控件来自 [`liquid_glass_widgets`](https://github.com/DFelten/liquid_glass_widgets)，媒体播放使用 `media_kit`、`media_kit_video` 和 `video_player`。
 
-## 项目结构
-
-| 目录 | 用途 |
+| 目录 | 内容 |
 | --- | --- |
-| `lib/core/` | 设置、缓存、网络和安全存储等基础能力 |
-| `lib/pages/` | 页面与媒体目录交互 |
-| `lib/player/` | 播放器及其状态、字幕和控制逻辑 |
-| `lib/image/` | 图片查看器 |
-| `lib/emby/` | Emby 专属界面与辅助逻辑 |
-| `lib/tag/` | 标签功能 |
-| `lib/sources/` | 媒体来源与账号工具 |
-| `assets/feature/` | README 功能截图 |
-
-更多代码结构说明见 [`lib/README.md`](lib/README.md)。
+| `lib/emby/` | Emby 专属界面、媒体库与详情 |
+| `lib/player/` | 播放器控制、字幕和播放进度 |
+| `lib/image/` | 图片查看、预加载与连续浏览 |
+| `lib/pages/` | 收藏夹、目录浏览、设置和历史 |
+| `lib/core/` | 设置、缓存、安全存储与备份 |

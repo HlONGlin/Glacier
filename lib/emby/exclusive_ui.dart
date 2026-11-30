@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../emby.dart';
@@ -40,11 +41,8 @@ typedef EmbyFolderOpener = Future<void> Function(
 
 typedef EmbySettingsOpener = Future<void> Function(BuildContext context);
 
-enum _EmbyPaletteMode { exclusive, classic }
-
 enum _EmbyHomeTab { home, favorites, search }
 
-const String _kEmbyPalettePrefKey = 'emby_exclusive_palette_v1';
 const String _kEmbyFolderDisplayGlobalPrefKey =
     'emby_exclusive_folder_display_global_v1';
 const String _kEmbyFolderDisplayPerDirPrefix = 'embyui://';
@@ -89,57 +87,26 @@ class _EmbyPalette {
   });
 }
 
-const _EmbyPalette _kExclusivePalette = _EmbyPalette(
-  bg: Color(0xFF0C111A),
-  panel: Color(0xFF171D2A),
-  text: Color(0xFFF2F5FF),
-  sub: Color(0xFF97A0B6),
-  coverPlaceholderBg: Color(0xFF222B3F),
-  coverPlaceholderIcon: Color(0xFFB7C0D9),
-  chipBg: Color(0xFF2A2D33),
-  chipSelectedBg: Color(0xFF5D6067),
-  progress: Colors.white,
-  statusStyle: _kStatusStyleDark,
-);
-
-_EmbyPalette _classicPalette() => _EmbyPalette(
+_EmbyPalette _embyPalette() => _EmbyPalette(
       bg: AppThemeColors.bg,
       panel: AppThemeColors.glass,
       text: AppThemeColors.text,
       sub: AppThemeColors.subtext,
       coverPlaceholderBg: AppThemeColors.dark
-          ? const Color(0xFF34434F)
-          : const Color(0xFFE6EDF5),
+          ? const Color(0xFF2C2C2E)
+          : const Color(0xFFE5E5EA),
       coverPlaceholderIcon: AppThemeColors.dark
-          ? const Color(0xFFB7C0D9)
-          : const Color(0xFF7689A0),
+          ? const Color(0xFF8E8E93)
+          : const Color(0xFF8E8E93),
       chipBg: AppThemeColors.dark
-          ? const Color(0xFF2A3843)
-          : const Color(0xFFE3EAF2),
+          ? const Color(0xFF2C2C2E)
+          : const Color(0xFFE5E5EA),
       chipSelectedBg: AppThemeColors.dark
-          ? const Color(0xFF40515E)
-          : const Color(0xFFCAD8E8),
+          ? const Color(0xFF48484A)
+          : const Color(0xFFD1D1D6),
       progress: AppThemeColors.seed,
       statusStyle: AppThemeColors.dark ? _kStatusStyleDark : _kStatusStyleLight,
     );
-
-_EmbyPalette _paletteForMode(_EmbyPaletteMode mode) {
-  switch (mode) {
-    case _EmbyPaletteMode.classic:
-      return _classicPalette();
-    case _EmbyPaletteMode.exclusive:
-      return _kExclusivePalette;
-  }
-}
-
-String _paletteLabel(_EmbyPaletteMode mode) {
-  switch (mode) {
-    case _EmbyPaletteMode.exclusive:
-      return '\u4e13\u5c5e\u6697\u8272';
-    case _EmbyPaletteMode.classic:
-      return '\u539f\u7248\u6e05\u900f';
-  }
-}
 
 bool _embyTypeIsImage(String t) {
   return embyNativeTypeIsImage(t);
@@ -628,7 +595,6 @@ class _EmbyExclusiveFavoritesPageState
   List<_Section> _sections = const <_Section>[];
   List<_UiItem> _searchResults = const <_UiItem>[];
   String? _selectedAccountId;
-  _EmbyPaletteMode _paletteMode = _EmbyPaletteMode.classic;
   _EmbyHomeTab _homeTab = _EmbyHomeTab.home;
   bool _sectionsLoading = false;
   int _reloadToken = 0;
@@ -642,7 +608,6 @@ class _EmbyExclusiveFavoritesPageState
   @override
   void initState() {
     super.initState();
-    unawaited(_loadPaletteMode());
     _reload();
   }
 
@@ -652,33 +617,7 @@ class _EmbyExclusiveFavoritesPageState
     super.dispose();
   }
 
-  _EmbyPalette get _palette => _paletteForMode(_paletteMode);
-
-  Future<void> _loadPaletteMode() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = (prefs.getString(_kEmbyPalettePrefKey) ?? '').trim();
-      var mode = _EmbyPaletteMode.classic;
-      for (final x in _EmbyPaletteMode.values) {
-        if (x.name == raw) {
-          mode = x;
-          break;
-        }
-      }
-      if (!mounted) return;
-      setState(() => _paletteMode = mode);
-    } catch (_) {}
-  }
-
-  Future<void> _setPaletteMode(_EmbyPaletteMode mode) async {
-    if (_paletteMode == mode) return;
-    if (!mounted) return;
-    setState(() => _paletteMode = mode);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_kEmbyPalettePrefKey, mode.name);
-    } catch (_) {}
-  }
+  _EmbyPalette get _palette => _embyPalette();
 
   _UiItem _toUiItem(EmbyAccount account, EmbyClient client, EmbyItem item,
       {int maxWidth = 420}) {
@@ -1345,7 +1284,6 @@ class _EmbyExclusiveFavoritesPageState
           folderId: folderId,
           favoritesMode: favoritesMode,
           initialSeed: preparedSeed,
-          paletteMode: _paletteMode,
         ),
       ),
     );
@@ -1367,7 +1305,6 @@ class _EmbyExclusiveFavoritesPageState
           folderId: '',
           favoritesMode: true,
           initialSeed: seed,
-          paletteMode: _paletteMode,
         ),
       ),
     );
@@ -1432,7 +1369,6 @@ class _EmbyExclusiveFavoritesPageState
           account: item.account,
           seriesId: item.item.id.trim(),
           seedSeries: item.item,
-          paletteMode: _paletteMode,
         ),
       ),
     );
@@ -1447,7 +1383,6 @@ class _EmbyExclusiveFavoritesPageState
           account: item.account,
           movieId: item.item.id.trim(),
           seedMovie: item.item,
-          paletteMode: _paletteMode,
         ),
       ),
     );
@@ -1701,7 +1636,7 @@ class _EmbyExclusiveFavoritesPageState
         ? (coverHeight * aspect).clamp(112.0, 248.0).toDouble()
         : width;
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       onTap: () => _openItem(item, pool: pool),
       onLongPress: embyNativeItemIsVideo(item.item)
           ? () => unawaited(_showVideoInfoOnLongPress(context, item, _palette))
@@ -1716,7 +1651,7 @@ class _EmbyExclusiveFavoritesPageState
                 width: computedWidth,
                 height: coverHeight,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -1731,7 +1666,7 @@ class _EmbyExclusiveFavoritesPageState
               AspectRatio(
                 aspectRatio: aspect,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -1819,65 +1754,52 @@ class _EmbyExclusiveFavoritesPageState
     }
   }
 
-  Widget _homeTabItem({
-    required _EmbyHomeTab tab,
-    required IconData icon,
-    required String label,
-  }) {
-    final selected = _homeTab == tab;
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => _onHomeTabChanged(tab),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              width: selected ? 74 : 66,
-              height: 34,
-              decoration: BoxDecoration(
-                color: selected ? _palette.chipSelectedBg : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon, color: _palette.text, size: 25),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: _palette.text,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
+  /// Round grey icon used for the buttons in the home header row.
+  Widget _topIconChip(IconData icon) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: _palette.chipBg,
+        shape: BoxShape.circle,
       ),
+      alignment: Alignment.center,
+      child: Icon(icon, color: _palette.text, size: 21),
     );
   }
 
   Widget _homeTabBar() {
-    return Row(
-      children: [
-        _homeTabItem(
-          tab: _EmbyHomeTab.home,
-          icon: Icons.home_outlined,
+    const order = <_EmbyHomeTab>[
+      _EmbyHomeTab.home,
+      _EmbyHomeTab.favorites,
+      _EmbyHomeTab.search,
+    ];
+    return lg.GlassTabBar.bottom(
+      tabs: const [
+        lg.GlassTab(
+          icon: Icon(Icons.home_outlined),
+          activeIcon: Icon(Icons.home_rounded),
           label: '首页',
         ),
-        _homeTabItem(
-          tab: _EmbyHomeTab.favorites,
-          icon: Icons.favorite_border_rounded,
+        lg.GlassTab(
+          icon: Icon(Icons.favorite_border_rounded),
+          activeIcon: Icon(Icons.favorite_rounded),
           label: '收藏',
         ),
-        _homeTabItem(
-          tab: _EmbyHomeTab.search,
-          icon: Icons.search_rounded,
+        lg.GlassTab(
+          icon: Icon(Icons.search_rounded),
           label: '\u641c\u7d22',
         ),
       ],
+      selectedIndex: order.indexOf(_homeTab),
+      onTabSelected: (i) => _onHomeTabChanged(order[i]),
+      barHeight: 58,
+      verticalPadding: 12,
+      horizontalPadding: 24,
+      selectedIconColor: Theme.of(context).colorScheme.primary,
+      unselectedIconColor: _palette.sub,
+      selectedLabelColor: Theme.of(context).colorScheme.primary,
+      unselectedLabelColor: _palette.sub,
     );
   }
 
@@ -2026,12 +1948,8 @@ class _EmbyExclusiveFavoritesPageState
     String moreLabel = '\u66f4\u591a',
   }) {
     final p = _palette;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      decoration: BoxDecoration(
-        color: p.panel,
-        borderRadius: BorderRadius.circular(16),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2044,15 +1962,19 @@ class _EmbyExclusiveFavoritesPageState
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: p.text,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               if (onMore != null)
                 TextButton(
                   onPressed: onMore,
-                  child: Text(moreLabel, style: TextStyle(color: p.sub)),
+                  child: Text(
+                    moreLabel,
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary),
+                  ),
                 ),
             ],
           ),
@@ -2562,8 +2484,12 @@ class _EmbyExclusiveFavoritesPageState
               children: [
                 PopupMenuButton<String>(
                   tooltip: '\u5207\u6362 Emby',
-                  offset: const Offset(0, 40),
+                  offset: const Offset(0, 44),
                   color: _palette.panel,
+                  elevation: 6,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   onSelected: _onAccountMenuSelected,
                   itemBuilder: (_) => [
                     for (final a in _accounts)
@@ -2601,8 +2527,8 @@ class _EmbyExclusiveFavoritesPageState
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
-                      color: _palette.panel,
-                      borderRadius: BorderRadius.circular(10),
+                      color: _palette.chipBg,
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -2626,38 +2552,16 @@ class _EmbyExclusiveFavoritesPageState
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: _palette.text,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                PopupMenuButton<_EmbyPaletteMode>(
-                  tooltip: '\u4e3b\u9898\u914d\u8272',
-                  color: _palette.panel,
-                  icon: Icon(Icons.palette_outlined, color: _palette.text),
-                  onSelected: (mode) => unawaited(_setPaletteMode(mode)),
-                  itemBuilder: (_) => [
-                    for (final mode in _EmbyPaletteMode.values)
-                      PopupMenuItem<_EmbyPaletteMode>(
-                        value: mode,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _paletteLabel(mode),
-                                style: TextStyle(color: _palette.text),
-                              ),
-                            ),
-                            if (_paletteMode == mode)
-                              Icon(Icons.check, color: _palette.text, size: 16),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                IconButton(
-                  onPressed: _openSettingsPage,
-                  icon: Icon(Icons.settings_outlined, color: _palette.text),
+                const SizedBox(width: 8),
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _openSettingsPage,
+                  child: _topIconChip(Icons.settings_outlined),
                 ),
               ],
             ),
@@ -2671,12 +2575,12 @@ class _EmbyExclusiveFavoritesPageState
                 },
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: _palette.panel,
+                  fillColor: _palette.chipBg,
                   hintText: '\u641c\u7d22 Emby \u5a92\u4f53',
                   hintStyle: TextStyle(color: _palette.sub),
                   prefixIcon: Icon(Icons.search, color: _palette.sub),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -2817,33 +2721,28 @@ class _EmbyExclusiveFavoritesPageState
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _palette.statusStyle,
-      child: Scaffold(
-        backgroundColor: _palette.bg,
-        body: SafeArea(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragEnd: _onPrimaryTabSwipe,
-            child: body,
-          ),
+      child: lg.AdaptiveLiquidGlassLayer(
+        settings: const lg.LiquidGlassSettings(
+          thickness: 24,
+          blur: 8,
+          refractiveIndex: 1.3,
         ),
-        bottomNavigationBar: Builder(
-          builder: (context) {
-            final bottomInset = MediaQuery.paddingOf(context).bottom;
-            final navBottomPadding = bottomInset > 0
-                ? (bottomInset * 0.6).clamp(6.0, 16.0).toDouble()
-                : 6.0;
-            return Container(
-              width: double.infinity,
-              color: _palette.panel,
-              padding: EdgeInsets.fromLTRB(
-                8,
-                4,
-                8,
-                navBottomPadding,
+        child: Scaffold(
+          backgroundColor: _palette.bg,
+          extendBody: true,
+          body: SafeArea(
+            bottom: false,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: _onPrimaryTabSwipe,
+              child: Padding(
+                // Keep the last row of content clear of the floating bar.
+                padding: const EdgeInsets.only(bottom: 56),
+                child: body,
               ),
-              child: _homeTabBar(),
-            );
-          },
+            ),
+          ),
+          bottomNavigationBar: _homeTabBar(),
         ),
       ),
     );
@@ -2857,6 +2756,24 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
     accountId: widget.account.id,
   );
   static const int _kMaxPerDirectoryDisplaySettingsEntries = 500;
+
+  PageController? _tabPager;
+  String _tabPagerSig = '';
+
+  /// The pager must exist before the tab strip so both share one controller.
+  PageController _pagerFor(List<_FolderTopTab> tabs, int initialIndex) {
+    final sig = tabs.map((tab) => tab.name).join(',');
+    if (_tabPager == null || _tabPagerSig != sig) {
+      final old = _tabPager;
+      _tabPager = PageController(initialPage: initialIndex, keepPage: false);
+      _tabPagerSig = sig;
+      if (old != null) {
+        // Defer: the old pager is still attached to the widget tree this frame.
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      }
+    }
+    return _tabPager!;
+  }
 
   bool _loading = true;
   Object? _loadError;
@@ -2905,10 +2822,11 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
   void dispose() {
     AppSettings.instance.removeListener(_onDeletionSettingsChanged);
     _coverBatchTimer?.cancel();
+    _tabPager?.dispose();
     super.dispose();
   }
 
-  _EmbyPalette get _palette => _paletteForMode(widget.paletteMode);
+  _EmbyPalette get _palette => _embyPalette();
 
   bool _isResumableItem(EmbyItem item) {
     final played = item.playedPercentage ?? 0;
@@ -3903,7 +3821,6 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
           account: widget.account,
           movieId: movie.item.id.trim(),
           seedMovie: movie.item,
-          paletteMode: widget.paletteMode,
         ),
       ),
     );
@@ -3949,7 +3866,6 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
           title: _displayTitle(item),
           folderId: folderId,
           initialSeed: seed,
-          paletteMode: widget.paletteMode,
         ),
       ),
     );
@@ -4068,7 +3984,6 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
             account: widget.account,
             seriesId: item.item.id.trim(),
             seedSeries: item.item,
-            paletteMode: widget.paletteMode,
           ),
         ),
       );
@@ -4097,7 +4012,6 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
             account: widget.account,
             seriesId: seriesId,
             seedSeries: seedSeries,
-            paletteMode: widget.paletteMode,
           ),
         ),
       );
@@ -4199,6 +4113,7 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
 
       final tabs = _visibleTopTabs();
       final selectedTab = tabs.contains(_topTab) ? _topTab : tabs.first;
+      final pager = _pagerFor(tabs, tabs.indexOf(selectedTab));
       return Column(
         children: [
           if (_loading)
@@ -4234,11 +4149,13 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
               tabs,
               selectedTab,
               _displayItems(selectedTab).length,
+              pager,
             ),
           ),
           Expanded(
             child: _FolderTabPager(
               key: ValueKey(tabs.map((tab) => tab.name).join(',')),
+              controller: pager,
               selectedIndex: tabs.indexOf(selectedTab),
               onSelected: (index) => _setTopTab(tabs[index]),
               itemCount: tabs.length,
@@ -4251,31 +4168,43 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _palette.statusStyle,
-      child: Scaffold(
-        backgroundColor: _palette.bg,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: _palette.panel,
-          foregroundColor: _palette.text,
-          iconTheme: IconThemeData(color: _palette.text),
-          leading: IconButton(
-            tooltip: '\u8fd4\u56de',
-            onPressed: () => Navigator.maybePop(context),
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: _palette.text),
-          ),
-          titleSpacing: 0,
-          title: Text(
-            widget.title.trim().isEmpty ? '\u5a92\u4f53\u5e93' : widget.title,
-            style: TextStyle(color: _palette.text),
-          ),
-          actions: [
-            IconButton(
-              onPressed: _reload,
-              icon: Icon(Icons.refresh_rounded, color: _palette.text),
-            ),
-          ],
+      child: lg.AdaptiveLiquidGlassLayer(
+        settings: const lg.LiquidGlassSettings(
+          thickness: 24,
+          blur: 8,
+          refractiveIndex: 1.3,
         ),
-        body: SafeArea(child: body),
+        child: Scaffold(
+          backgroundColor: _palette.bg,
+          appBar: lg.GlassAppBar(
+            leading: lg.GlassButton(
+              icon: Icon(Icons.arrow_back_ios_new_rounded,
+                  color: _palette.text),
+              onTap: () => Navigator.maybePop(context),
+              width: 40,
+              height: 40,
+              iconSize: 18,
+            ),
+            title: Text(
+              widget.title.trim().isEmpty ? '\u5a92\u4f53\u5e93' : widget.title,
+              style: TextStyle(
+                color: _palette.text,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            actions: [
+              lg.GlassButton(
+                icon: Icon(Icons.refresh_rounded, color: _palette.text),
+                onTap: _reload,
+                width: 40,
+                height: 40,
+                iconSize: 20,
+              ),
+            ],
+          ),
+          body: SafeArea(child: body),
+        ),
       ),
     );
   }
@@ -4326,7 +4255,7 @@ Widget _detailSectionCard(
     padding: padding,
     decoration: BoxDecoration(
       color: palette.panel,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -4343,7 +4272,7 @@ Widget _detailSectionCard(
                     style: TextStyle(
                       color: palette.text,
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   if ((subtitle ?? '').trim().isNotEmpty) ...[
@@ -4427,7 +4356,7 @@ Widget _detailPrimaryButton(
         fontSize: 15.5,
         fontWeight: FontWeight.w700,
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: const StadiumBorder(),
     ),
   );
 }
@@ -4436,13 +4365,11 @@ class _EmbySeriesDetailPage extends StatefulWidget {
   final EmbyAccount account;
   final String seriesId;
   final EmbyItem seedSeries;
-  final _EmbyPaletteMode paletteMode;
 
   const _EmbySeriesDetailPage({
     required this.account,
     required this.seriesId,
     required this.seedSeries,
-    required this.paletteMode,
   });
 
   @override
@@ -4458,7 +4385,7 @@ class _EmbySeriesDetailPageState extends State<_EmbySeriesDetailPage> {
   List<_UiItem> _episodes = const <_UiItem>[];
   List<_UiItem> _continueEpisodes = const <_UiItem>[];
 
-  _EmbyPalette get _palette => _paletteForMode(widget.paletteMode);
+  _EmbyPalette get _palette => _embyPalette();
 
   bool _isResumableEpisode(EmbyItem item) =>
       EmbyExclusiveSeriesHelpers.isResumableEpisode(item);
@@ -4736,7 +4663,6 @@ class _EmbySeriesDetailPageState extends State<_EmbySeriesDetailPage> {
           account: widget.account,
           seriesId: season.item.id.trim(),
           seedSeries: season.item,
-          paletteMode: widget.paletteMode,
         ),
       ),
     );
@@ -4756,7 +4682,6 @@ class _EmbySeriesDetailPageState extends State<_EmbySeriesDetailPage> {
           account: widget.account,
           title: title,
           folderId: id,
-          paletteMode: widget.paletteMode,
         ),
       ),
     );
@@ -5021,7 +4946,7 @@ class _EmbyMovieDetailPageState extends State<_EmbyMovieDetailPage> {
   Object? _loadError;
   EmbyItem? _movie;
 
-  _EmbyPalette get _palette => _paletteForMode(widget.paletteMode);
+  _EmbyPalette get _palette => _embyPalette();
 
   @override
   void initState() {

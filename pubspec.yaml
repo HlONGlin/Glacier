@@ -1,7 +1,7 @@
-﻿name: glacier
+name: glacier
 description: Glacier media browser (Android)
 publish_to: "none"
-version: 1.0.0+2010
+version: 1.0.0+2011
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -37,12 +37,19 @@ dependencies:
 
   # Device orientation handling
   native_device_orientation: ^2.0.3
+  liquid_glass_widgets: 1.22.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.13.1
+
+dependency_overrides:
+  # Local copy: upstream android/build.gradle uses jcenter() and AGP 4.1.0,
+  # which break with Gradle 9 / AGP 9.
+  video_thumbnail:
+    path: third_party/video_thumbnail
 
 flutter_launcher_icons:
   android: true

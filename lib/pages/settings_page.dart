@@ -41,6 +41,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _imageExitLocateEnabled = true;
 
   bool _autoEnterLastFavorite = false;
+  bool _gridPinchEnabled = false;
   bool _favoritePerDirectoryDisplaySettingsEnabled = false;
   bool _embyExclusiveFavoritesUiEnabled = false;
   bool _embyVideoLongPressDetailsEnabled = false;
@@ -106,6 +107,7 @@ class _SettingsPageState extends State<SettingsPage> {
         AppSettings.getVideoAutoNextAfterEnd(),
         AppSettings.getEmbyVideoLongPressDetailsEnabled(),
         AppSettings.getAutoUpdateCheckEnabled(),
+        AppSettings.getGridPinchEnabled(),
       ]);
 
       final font = values[0] as double;
@@ -167,6 +169,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _videoAutoNextAfterEnd = autoNext;
         _embyVideoLongPressDetailsEnabled = embyVideoLongPressDetailsEnabled;
         _autoUpdateCheckEnabled = autoUpdateCheckEnabled;
+        _gridPinchEnabled = values[28] as bool;
         _loading = false;
       });
     } catch (_) {
@@ -205,7 +208,7 @@ class _SettingsPageState extends State<SettingsPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 value: includeCredentials,
                 title: const Text('包含账号凭据'),
                 subtitle: const Text('使用口令加密后写入备份'),
@@ -381,7 +384,7 @@ class _SettingsPageState extends State<SettingsPage> {
   ) {
     return ListTile(
       dense: true,
-      contentPadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       title: Text(title),
       subtitle: Text(_formatBytes(bytes)),
       trailing: IconButton(
@@ -449,7 +452,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         final item = downloads[index];
                         final exists = File(item.path).existsSync();
                         return ListTile(
-                          contentPadding: EdgeInsets.zero,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                           leading: Icon(exists
                               ? Icons.offline_pin_outlined
                               : Icons.cloud_off_outlined),
@@ -546,13 +549,20 @@ class _SettingsPageState extends State<SettingsPage> {
       value: _statusBarStyle,
       child: Scaffold(
         appBar: const GlassAppBar(title: Text('设置')),
-        body: AppViewport(
+        body: lg.AdaptiveLiquidGlassLayer(
+          // One shared glass layer for every switch on the page.
+          settings: const lg.LiquidGlassSettings(
+            thickness: 20,
+            blur: 4,
+            refractiveIndex: 1.3,
+          ),
+          child: AppViewport(
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            children: [
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: _groupSettingsChildren([
               const _SettingsSectionTitle('外观与应用'),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('主题模式'),
                 subtitle: const Text('切换浅色或深色界面'),
                 trailing: DropdownButton<String>(
@@ -569,14 +579,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('应用信息'),
                 subtitle: const Text('查看版本号和构建号'),
                 trailing: const Icon(Icons.info_outline),
                 onTap: _showAppInfo,
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('自动检查更新'),
                 subtitle: const Text('启动时检查 GitHub 是否有新版本，关闭后不再提示'),
                 value: _autoUpdateCheckEnabled,
@@ -625,8 +635,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setSubtitleBackgroundOpacity(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('字幕描边'),
                 subtitle: const Text('开启后为字幕文字增加黑色描边，提升亮背景下可读性'),
                 value: _subtitleOutlineEnabled,
@@ -638,7 +648,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 10),
               const _SettingsSectionTitle('交互'),
               const ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: Text('单击唤出控制栏 / 双击播放暂停'),
                 subtitle: Text('移动端采用主流观影播放器交互'),
               ),
@@ -656,8 +666,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setDoubleTapSeekSeconds(seconds);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('长按倍数播放'),
                 subtitle: const Text('按住屏幕临时加速播放，松开恢复原倍速'),
                 value: _longPressSpeedEnabled,
@@ -680,8 +690,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     await AppSettings.setLongPressSpeedMultiplier(v);
                   },
                 ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('隐藏控制栏时显示底部细进度'),
                 subtitle: const Text('关闭后全屏更干净，但无法看到当前进度'),
                 value: _videoMiniProgressWhenHidden,
@@ -690,8 +700,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setVideoMiniProgressWhenHidden(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('显示目录按钮'),
                 subtitle: const Text('关闭后隐藏播放器目录入口，并禁用 L/Ctrl+L 与右上热区'),
                 value: _videoCatalogEnabled,
@@ -700,8 +710,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setVideoCatalogEnabled(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('显示上下集按钮'),
                 subtitle: const Text('关闭后隐藏播放器底部的上一集/下一集按钮'),
                 value: _videoEpisodeNavButtonsEnabled,
@@ -710,8 +720,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setVideoEpisodeNavButtonsEnabled(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('播放结束后自动播放下一集'),
                 value: _videoAutoNextAfterEnd,
                 onChanged: (value) async {
@@ -719,8 +729,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setVideoAutoNextAfterEnd(value);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('锁定后允许手势快进/拖动'),
                 subtitle: const Text('锁定状态下隐藏进度条，但保留双击快进和水平手势拖动'),
                 value: _videoLockPauseSeekEnabled,
@@ -729,8 +739,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setVideoLockPauseSeekEnabled(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('打开目录时定位当前播放项'),
                 subtitle: const Text('展开目录后第一屏优先看到当前视频附近位置'),
                 value: _videoCatalogLocateCurrentOnOpen,
@@ -754,8 +764,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setEmbyImageDominantThresholdPercent(next);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('Emby 图片库简化模式'),
                 subtitle: const Text('目录优先、图片就近展示，减少递归全量带来的复杂感'),
                 value: _embyImageLibrarySimpleModeEnabled,
@@ -764,8 +774,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setEmbyImageLibrarySimpleModeEnabled(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('图片音量键翻页'),
                 subtitle: const Text('开启后：音量+ 上一张，音量- 下一张（移动端可能受系统限制）'),
                 value: _imageVolumeKeyPaging,
@@ -774,8 +784,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setImageVolumeKeyPaging(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('退出图片后定位到最后浏览项'),
                 subtitle: const Text('从图片查看器返回时，列表自动跳到你最后浏览的那张图'),
                 value: _imageExitLocateEnabled,
@@ -786,8 +796,17 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 10),
               const _SettingsSectionTitle('收藏夹'),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                title: const Text('双指调整网格列数'),
+                subtitle: const Text('在收藏夹卡片和文件夹网格中缩放，切换 1 到 4 列'),
+                value: _gridPinchEnabled,
+                onChanged: (value) async {
+                  setState(() => _gridPinchEnabled = value);
+                  await AppSettings.setGridPinchEnabled(value);
+                },
+              ),
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('启动后自动进入上次收藏夹'),
                 subtitle: const Text('开启后，下次打开软件会自动进入你上次打开的收藏夹'),
                 value: _autoEnterLastFavorite,
@@ -799,8 +818,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   }
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('按目录独立记忆视图与排序'),
                 subtitle:
                     const Text('开启后每个目录独立保存视图模式、排序方式和升降序（本地/WebDAV/Emby）'),
@@ -812,8 +831,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       .setFavoritePerDirectoryDisplaySettingsEnabled(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('启用 Emby 专用收藏夹 UI'),
                 subtitle: const Text('启用后，点击含 Emby 来源的收藏夹时进入 Emby UI'),
                 value: _embyExclusiveFavoritesUiEnabled,
@@ -822,8 +841,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setEmbyExclusiveFavoritesUiEnabled(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('长按 Emby 视频显示媒体信息'),
                 subtitle: const Text('在 Emby 专用收藏夹中长按视频海报，查看分辨率、时长、大小和比特率'),
                 value: _embyVideoLongPressDetailsEnabled,
@@ -832,8 +851,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setEmbyVideoLongPressDetailsEnabled(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('允许删除 Emby 媒体'),
                 subtitle: const Text(
                     '默认关闭。开启后，仅在当前 Emby 账号有删除权限时显示删除操作，删除会直接作用于服务器。'),
@@ -844,7 +863,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 enabled: _embyExclusiveFavoritesUiEnabled,
                 title: const Text('打开 Emby 专用收藏夹'),
                 subtitle: Text(_embyExclusiveFavoritesUiEnabled
@@ -875,8 +894,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 10),
               const _SettingsSectionTitle('历史记录'),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('记录播放历史'),
                 subtitle: const Text('关闭后不会新增历史记录（已有历史不会自动删除）'),
                 value: _historyEnabled,
@@ -885,8 +904,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   await AppSettings.setHistoryEnabled(v);
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('自动从上次进度继续播放'),
                 subtitle: const Text('关闭后每次都从头播放'),
                 value: _videoResumeEnabled,
@@ -901,8 +920,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   }
                 },
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('显示“继续播放”提示'),
                 subtitle: const Text('关闭后仍会续播，但不显示“从 xx 继续播放”提示'),
                 value: _videoResumeHintEnabled,
@@ -915,8 +934,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 10),
               const _SettingsSectionTitle('标签'),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              _SettingsSwitchTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('启用标签功能'),
                 subtitle: const Text('关闭后隐藏标签管理入口，并禁用长按打 Tag 与标签筛选'),
                 value: _tagEnabled,
@@ -926,7 +945,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('清空历史记录'),
                 subtitle: const Text('不可恢复，请谨慎操作'),
                 trailing: const Icon(Icons.delete_outline),
@@ -945,7 +964,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 valueListenable: SecureStore.fallbackStatus,
                 builder: (context, usingFallback, _) => usingFallback
                     ? const ListTile(
-                        contentPadding: EdgeInsets.zero,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                         leading: Icon(Icons.warning_amber_rounded,
                             color: Colors.deepOrange),
                         title: Text('凭据仅保存在内存中'),
@@ -954,28 +973,28 @@ class _SettingsPageState extends State<SettingsPage> {
                     : const SizedBox.shrink(),
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('导出账号、收藏与设置'),
                 subtitle: const Text('账号凭据可选择使用口令加密'),
                 trailing: const Icon(Icons.file_upload_outlined),
                 onTap: _busyDataAction ? null : _exportBackup,
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('恢复备份'),
                 subtitle: const Text('从 Glacier JSON 备份恢复账号、收藏、标签和设置'),
                 trailing: const Icon(Icons.file_download_outlined),
                 onTap: _busyDataAction ? null : _importBackup,
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('查看或导出应用日志'),
                 subtitle: const Text('日志会自动隐藏账号令牌和密码'),
                 trailing: const Icon(Icons.description_outlined),
                 onTap: _exportLogs,
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('清除应用日志'),
                 trailing: const Icon(Icons.delete_outline),
                 onTap: () async {
@@ -988,14 +1007,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('媒体缓存'),
                 subtitle: const Text('查看并分类清理缩略图、WebDAV 与网络图片缓存'),
                 trailing: const Icon(Icons.cleaning_services_outlined),
                 onTap: _showCacheUsage,
               ),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('下载与离线文件'),
                 subtitle: const Text('查看应用下载的文件，移除记录或删除本地文件'),
                 trailing: const Icon(Icons.folder_open_outlined),
@@ -1019,13 +1038,14 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 10),
               const _SettingsSectionTitle('应用设置'),
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 title: const Text('恢复默认设置'),
                 subtitle: const Text('保留账号、收藏、历史记录和下载文件'),
                 trailing: const Icon(Icons.settings_backup_restore),
                 onTap: _resetSettings,
               ),
-            ],
+            ]),
+          ),
           ),
         ),
       ),
@@ -1033,16 +1053,90 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
+/// Splits a flat settings child list into iOS-style grouped sections.
+///
+/// Every [_SettingsSectionTitle] starts a new group; the rows that follow it
+/// (until the next title) are placed in one rounded card with inset dividers.
+/// Spacer [SizedBox]es between groups are dropped, since groups space themselves.
+List<Widget> _groupSettingsChildren(List<Widget> flat) {
+  final out = <Widget>[];
+  String? title;
+  var rows = <Widget>[];
+
+  void flush() {
+    if (title == null && rows.isEmpty) return;
+    out.add(_SettingsGroup(title: title, children: rows));
+    rows = <Widget>[];
+  }
+
+  for (final w in flat) {
+    if (w is _SettingsSectionTitle) {
+      flush();
+      title = w.text;
+    } else if (w is SizedBox && w.child == null) {
+      continue;
+    } else {
+      rows.add(w);
+    }
+  }
+  flush();
+  return out;
+}
+
 class _SettingsSectionTitle extends StatelessWidget {
   final String text;
   const _SettingsSectionTitle(this.text);
 
   @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class _SettingsGroup extends StatelessWidget {
+  final String? title;
+  final List<Widget> children;
+  const _SettingsGroup({required this.title, required this.children});
+
+  @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 6),
-      child: Text(text,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                title!,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppThemeColors.subtext,
+                ),
+              ),
+            ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              color: AppThemeColors.glass,
+              child: Column(
+                children: [
+                  for (var i = 0; i < children.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 0.5,
+                        thickness: 0.5,
+                        indent: 16,
+                        color: AppThemeColors.divider,
+                      ),
+                    children[i],
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1070,32 +1164,104 @@ class _SettingsSliderTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-                child: Text(title,
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600))),
-            Text(valueText,
-                style: TextStyle(fontSize: 12, color: AppThemeColors.subtext)),
-          ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                  child: Text(title,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w400))),
+              Text(valueText,
+                  style:
+                      TextStyle(fontSize: 15, color: AppThemeColors.subtext)),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(subtitle,
+              style: TextStyle(fontSize: 13, color: AppThemeColors.subtext)),
+          Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: divisions,
+            label: valueText,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Drop-in replacement for [SwitchListTile] that uses a glass switch.
+///
+/// Keeps the same call shape (title / subtitle / value / onChanged); a null
+/// [onChanged] renders the row disabled, like the Material tile did.
+class _SettingsSwitchTile extends StatelessWidget {
+  final EdgeInsetsGeometry? contentPadding;
+  final Widget title;
+  final Widget? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  const _SettingsSwitchTile({
+    this.contentPadding,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onChanged != null;
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: InkWell(
+        onTap: enabled ? () => onChanged!(!value) : null,
+        child: Padding(
+          padding: contentPadding ??
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DefaultTextStyle.merge(
+                        style: const TextStyle(fontSize: 16),
+                        child: title,
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 3),
+                        DefaultTextStyle.merge(
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppThemeColors.subtext,
+                          ),
+                          child: subtitle!,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              lg.GlassSwitch(
+                value: value,
+                onChanged: onChanged,
+                activeColor: const Color(0xFF34C759),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 2),
-        Text(subtitle,
-            style: TextStyle(fontSize: 12, color: AppThemeColors.subtext)),
-        Slider(
-          value: value.clamp(min, max),
-          min: min,
-          max: max,
-          divisions: divisions,
-          label: valueText,
-          onChanged: onChanged,
-        ),
-        const Divider(height: 10),
-      ],
+      ),
     );
   }
 }

@@ -2156,9 +2156,9 @@ class _EmbyPageState extends State<EmbyPage> {
                             itemBuilder: (_, i) {
                               final a = _list[i];
                               return Card(
-                                elevation: 2,
+                                elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16)),
+                                    borderRadius: BorderRadius.circular(18)),
                                 child: ListTile(
                                   title: Text(a.name),
                                   subtitle: Text(

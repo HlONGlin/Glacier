@@ -1,39 +1,54 @@
 part of 'exclusive_ui.dart';
 
 extension _EmbyExclusiveFolderPageUi on _EmbyExclusiveFolderPageState {
-  Widget _topTabButton(_FolderTopTab tab, _FolderTopTab selectedTab) {
+  /// Segmented strip that follows the page swipe continuously.
+  ///
+  /// The highlight pill and the label colours are driven by the pager's
+  /// fractional `page`, so they move with the finger instead of jumping once
+  /// the page settles.
+  Widget _topTabStrip(
+    List<_FolderTopTab> tabs,
+    _FolderTopTab selectedTab,
+    PageController pager,
+  ) {
     final p = _palette;
-    final selected = selectedTab == tab;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: p.chipBg,
         borderRadius: BorderRadius.circular(999),
-        onTap: () => _setTopTab(tab),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? p.chipSelectedBg : Colors.transparent,
+      ),
+      child: _FollowingTabStrip(
+        controller: pager,
+        count: tabs.length,
+        fallbackIndex: tabs.indexOf(selectedTab),
+        pillColor: p.chipSelectedBg,
+        labelBuilder: (i, t) => Semantics(
+          button: true,
+          selected: tabs[i] == selectedTab,
+          child: InkWell(
             borderRadius: BorderRadius.circular(999),
-          ),
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            style: TextStyle(
-              color: p.text.withValues(alpha: selected ? 1 : 0.88),
-              fontSize: selected ? 14.2 : 14,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+            onTap: () => _setTopTab(tabs[i]),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Text(
+                EmbyExclusiveFolderHelpers.topTabLabel(tabs[i], _libraryKind),
+                style: TextStyle(
+                  color: Color.lerp(
+                    p.text.withValues(alpha: 0.72),
+                    p.text,
+                    t,
+                  ),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            child:
-                Text(EmbyExclusiveFolderHelpers.topTabLabel(tab, _libraryKind)),
           ),
         ),
       ),
     );
   }
-
   Widget _sortMenuButton() {
     final p = _palette;
     return PopupMenuButton<_FolderSortKind>(
@@ -97,24 +112,13 @@ extension _EmbyExclusiveFolderPageUi on _EmbyExclusiveFolderPageState {
     List<_FolderTopTab> tabs,
     _FolderTopTab selectedTab,
     int count,
+    PageController pager,
   ) {
     final p = _palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: p.chipBg,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final tab in tabs) _topTabButton(tab, selectedTab),
-            ],
-          ),
-        ),
+        _topTabStrip(tabs, selectedTab, pager),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -259,6 +263,9 @@ extension _EmbyExclusiveFolderPageUi on _EmbyExclusiveFolderPageState {
             child: const Text('取消'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('删除'),
           ),
@@ -309,7 +316,7 @@ extension _EmbyExclusiveFolderPageUi on _EmbyExclusiveFolderPageState {
             AspectRatio(
               aspectRatio: coverAspect,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(14),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -456,12 +463,15 @@ extension _EmbyExclusiveFolderPageUi on _EmbyExclusiveFolderPageState {
 class _FolderTabPager extends StatefulWidget {
   const _FolderTabPager({
     super.key,
+    required this.controller,
     required this.selectedIndex,
     required this.onSelected,
     required this.itemCount,
     required this.itemBuilder,
   });
 
+  /// Owned by the page so the tab strip can follow it frame by frame.
+  final PageController controller;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final int itemCount;
@@ -472,10 +482,7 @@ class _FolderTabPager extends StatefulWidget {
 }
 
 class _FolderTabPagerState extends State<_FolderTabPager> {
-  late final _controller = PageController(
-    initialPage: widget.selectedIndex,
-    keepPage: false,
-  );
+  PageController get _controller => widget.controller;
 
   @override
   void didUpdateWidget(covariant _FolderTabPager oldWidget) {
@@ -494,12 +501,6 @@ class _FolderTabPagerState extends State<_FolderTabPager> {
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
     ));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
   }
 
   @override
@@ -529,6 +530,142 @@ class _FolderTabPagerState extends State<_FolderTabPager> {
         itemCount: widget.itemCount,
         itemBuilder: widget.itemBuilder,
       ),
+    );
+  }
+}
+
+/// A row of tab labels with a highlight pill that tracks [controller.page].
+///
+/// Labels have different widths, so each one reports its size after layout and
+/// the pill interpolates left/width between the two neighbours around the
+/// current fractional page. Rebuilds only the pill and label colours (through
+/// [AnimatedBuilder]) while the page is moving.
+class _FollowingTabStrip extends StatefulWidget {
+  const _FollowingTabStrip({
+    required this.controller,
+    required this.count,
+    required this.fallbackIndex,
+    required this.pillColor,
+    required this.labelBuilder,
+  });
+
+  final PageController controller;
+  final int count;
+
+  /// Used until the pager has attached and reports a page.
+  final int fallbackIndex;
+  final Color pillColor;
+
+  /// Builds label [index]; `t` is 1 when it is fully selected, 0 when not.
+  final Widget Function(int index, double t) labelBuilder;
+
+  @override
+  State<_FollowingTabStrip> createState() => _FollowingTabStripState();
+}
+
+class _FollowingTabStripState extends State<_FollowingTabStrip> {
+  late List<GlobalKey> _keys = _makeKeys();
+  List<Rect> _rects = const <Rect>[];
+
+  List<GlobalKey> _makeKeys() =>
+      List<GlobalKey>.generate(widget.count, (_) => GlobalKey());
+
+  @override
+  void didUpdateWidget(covariant _FollowingTabStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.count != widget.count) {
+      _keys = _makeKeys();
+      _rects = const <Rect>[];
+    }
+    _scheduleMeasure();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleMeasure();
+  }
+
+  void _scheduleMeasure() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) return;
+      final next = <Rect>[];
+      for (final k in _keys) {
+        final rb = k.currentContext?.findRenderObject() as RenderBox?;
+        if (rb == null || !rb.hasSize) return;
+        final topLeft = rb.localToGlobal(Offset.zero, ancestor: box);
+        next.add(topLeft & rb.size);
+      }
+      var changed = next.length != _rects.length;
+      if (!changed) {
+        for (var i = 0; i < next.length; i++) {
+          if (next[i] != _rects[i]) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      if (changed) setState(() => _rects = next);
+    });
+  }
+
+  double _currentPage() {
+    final c = widget.controller;
+    if (c.hasClients && c.position.haveDimensions) {
+      return (c.page ?? widget.fallbackIndex.toDouble())
+          .clamp(0.0, (widget.count - 1).toDouble());
+    }
+    return widget.fallbackIndex.toDouble();
+  }
+
+  Rect? _pillRect(double page) {
+    if (_rects.length != widget.count) return null;
+    final lo = page.floor().clamp(0, widget.count - 1);
+    final hi = page.ceil().clamp(0, widget.count - 1);
+    final f = page - lo;
+    return Rect.lerp(_rects[lo], _rects[hi], f);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: widget.controller,
+      builder: (context, _) {
+        final page = _currentPage();
+        final pill = _pillRect(page);
+        return Stack(
+          children: [
+            if (pill != null)
+              Positioned(
+                left: pill.left,
+                top: pill.top,
+                width: pill.width,
+                height: pill.height,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: widget.pillColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < widget.count; i++)
+                  KeyedSubtree(
+                    key: _keys[i],
+                    child: widget.labelBuilder(
+                      i,
+                      (1 - (page - i).abs()).clamp(0.0, 1.0),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 }

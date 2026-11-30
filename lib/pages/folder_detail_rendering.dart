@@ -1,5 +1,36 @@
 part of '../pages.dart';
 
+List<({int start, int end, bool isDirectory})> _folderGalleryRows(
+    List<Entry> entries, int columns) {
+  final rows = <({int start, int end, bool isDirectory})>[];
+  var start = 0;
+  while (start < entries.length) {
+    final isDirectory = entries[start].isDir;
+    var end = start + 1;
+    if (!isDirectory) {
+      while (end < entries.length &&
+          end - start < columns &&
+          !entries[end].isDir) {
+        end++;
+      }
+    }
+    rows.add((start: start, end: end, isDirectory: isDirectory));
+    start = end;
+  }
+  return rows;
+}
+
+double _folderGalleryRowSpacing(bool isDirectory) => isDirectory ? 6 : 12;
+
+double _folderGalleryRowHeight(bool isDirectory, double width,
+    SliverGridDelegateWithFixedCrossAxisCount layout) {
+  if (isDirectory) return 64;
+  final columns = layout.crossAxisCount;
+  final spacing = layout.crossAxisSpacing;
+  return _gridRowStride(width, columns, spacing, layout.childAspectRatio) -
+      spacing;
+}
+
 class _FolderEntryInteractive extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -146,62 +177,231 @@ extension _FolderDetailRendering on _FolderDetailPageState {
     }
   }
 
-  Widget _buildByMode(List<Entry> l, List<String> imgs, List<String> vids) {
-    _syncEntryAnchorKeys(l);
-    final usedAnchorKeys = <String>{};
+  SliverGridDelegateWithFixedCrossAxisCount _folderGridLayout(double width) {
+    final isGrid = _active.viewMode == ViewMode.grid;
+    final spacing = isGrid ? 10.0 : 12.0;
+    final automatic = _automaticGridColumns(width, isGrid ? 220 : 420, spacing);
+    return SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: isGrid ? _active.gridColumns ?? automatic : automatic,
+      mainAxisSpacing: spacing,
+      crossAxisSpacing: spacing,
+      childAspectRatio: isGrid ? 0.95 : 1.45,
+    );
+  }
 
-    Widget itemWithAnchor(Entry entry, Widget child) {
-      final sourceKey = _imageSourceKeyForEntry(entry).trim();
-      if (sourceKey.isEmpty || usedAnchorKeys.contains(sourceKey)) {
-        return child;
-      }
-      usedAnchorKeys.add(sourceKey);
-      return _wrapWithEntryAnchor(entry, child);
+  Widget _buildByMode(
+      List<Entry> entries, List<String> imgs, List<String> vids) {
+    _syncEntryAnchorKeys(entries);
+    final firstIndexByKey = <String, int>{};
+    for (var i = 0; i < entries.length; i++) {
+      final key = _imageSourceKeyForEntry(entries[i]).trim();
+      if (key.isNotEmpty) firstIndexByKey.putIfAbsent(key, () => i);
     }
 
-    switch (_active.viewMode) {
-      case ViewMode.list:
-        return ListView.builder(
-          controller: _scrollController,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          itemExtent: 88,
-          itemCount: l.length,
-          itemBuilder: (_, i) {
-            final entry = l[i];
-            return itemWithAnchor(entry, _listItem(entry, l, imgs, vids));
-          },
-        );
-      case ViewMode.gallery:
-        return GridView.builder(
-          controller: _scrollController,
-          padding: const EdgeInsets.all(12),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 420,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.45),
-          itemCount: l.length,
-          itemBuilder: (_, i) {
-            final entry = l[i];
-            return itemWithAnchor(entry, _cardItem(entry, l, imgs, vids));
-          },
-        );
-      case ViewMode.grid:
-        return GridView.builder(
-          controller: _scrollController,
-          padding: const EdgeInsets.all(12),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 220,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.95),
-          itemCount: l.length,
-          itemBuilder: (_, i) {
-            final entry = l[i];
-            return itemWithAnchor(entry, _cardItem(entry, l, imgs, vids));
-          },
-        );
+    Widget itemWithAnchor(int index, Widget child) {
+      final entry = entries[index];
+      final key = _imageSourceKeyForEntry(entry).trim();
+      return firstIndexByKey[key] == index
+          ? _wrapWithEntryAnchor(entry, child)
+          : child;
     }
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final mode = _active.viewMode;
+      final width = max(0.0, constraints.maxWidth - 24);
+      final layout = _folderGridLayout(width);
+      final galleryRows = mode == ViewMode.gallery
+          ? _folderGalleryRows(entries, layout.crossAxisCount)
+          : null;
+      final content = CustomScrollView(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFloatingHeader(
+            child: ColoredBox(
+              color: AppThemeColors.bg,
+              child: _buildFolderFilterBar(),
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: mode == ViewMode.list ? 8 : 12,
+            ),
+            sliver: mode == ViewMode.list
+                ? SliverFixedExtentList.builder(
+                    itemExtent: 88,
+                    itemCount: entries.length,
+                    itemBuilder: (_, i) {
+                      final entry = entries[i];
+                      return itemWithAnchor(
+                        i,
+                        _BrowseGroupedRow(
+                          first: i == 0 || entries[i - 1].isDir != entry.isDir,
+                          last: i == entries.length - 1 ||
+                              entries[i + 1].isDir != entry.isDir,
+                          builder: (radius) =>
+                              _listItem(entry, entries, imgs, vids, radius),
+                        ),
+                      );
+                    },
+                  )
+                : galleryRows != null
+                    ? SliverVariedExtentList.builder(
+                        itemCount: galleryRows.length,
+                        itemExtentBuilder: (i, _) {
+                          if (i >= galleryRows.length) return null;
+                          final isDirectory = galleryRows[i].isDirectory;
+                          return _folderGalleryRowHeight(
+                                  isDirectory, width, layout) +
+                              _folderGalleryRowSpacing(isDirectory);
+                        },
+                        itemBuilder: (_, i) {
+                          final row = galleryRows[i];
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              bottom: _folderGalleryRowSpacing(row.isDirectory),
+                            ),
+                            child: row.isDirectory
+                                ? itemWithAnchor(
+                                    row.start,
+                                    _galleryDirectoryRow(entries[row.start],
+                                        entries, imgs, vids),
+                                  )
+                                : Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (var col = 0;
+                                          col < layout.crossAxisCount;
+                                          col++) ...[
+                                        if (col > 0)
+                                          SizedBox(
+                                              width: layout.crossAxisSpacing),
+                                        Expanded(
+                                          child: row.start + col < row.end
+                                              ? itemWithAnchor(
+                                                  row.start + col,
+                                                  _cardItem(
+                                                      entries[row.start + col],
+                                                      entries,
+                                                      imgs,
+                                                      vids),
+                                                )
+                                              : const SizedBox.shrink(),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                          );
+                        },
+                      )
+                    : SliverGrid.builder(
+                        gridDelegate: layout,
+                        itemCount: entries.length,
+                        itemBuilder: (_, i) => itemWithAnchor(
+                          i,
+                          _cardItem(entries[i], entries, imgs, vids),
+                        ),
+                      ),
+          ),
+        ],
+      );
+      if (mode != ViewMode.grid || !_gridPinchEnabled) return content;
+      return _GridPinch(
+        onStep: (step) {
+          final current = _active.gridColumns ?? layout.crossAxisCount;
+          final next = (current + step).clamp(_minGridColumns, _maxGridColumns);
+          if (next != current) {
+            _updateActiveLayerSettings(
+                (settings) => settings.gridColumns = next);
+            _keepGridRowVisible(
+              _scrollController,
+              headerExtent: _folderFilterBarHeight + 12,
+              oldColumns: layout.crossAxisCount,
+              newColumns: next,
+              oldStride: _gridRowStride(width, layout.crossAxisCount,
+                  layout.crossAxisSpacing, layout.childAspectRatio),
+              newStride: _gridRowStride(width, next, layout.crossAxisSpacing,
+                  layout.childAspectRatio),
+            );
+          }
+        },
+        child: content,
+      );
+    });
+  }
+
+  Widget _galleryDirectoryRow(Entry e, List<Entry> visibleEntries,
+      List<String> imgs, List<String> vids) {
+    final selected = _isEntrySelected(e);
+    final choosing = _selectionMode && _isEntrySelectable(e);
+    final primary = Theme.of(context).colorScheme.primary;
+    final origin = _usingScopeSearch ? (e.origin ?? '').trim() : '';
+    const radius = BorderRadius.all(Radius.circular(8));
+
+    return Material(
+      color: selected
+          ? Color.alphaBlend(
+              primary.withValues(alpha: 0.12), AppThemeColors.glass)
+          : AppThemeColors.glass,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: _FolderEntryInteractive(
+        borderRadius: radius,
+        onSecondaryTapDown: (d) => _ctxEntryMenu(e, d.globalPosition),
+        onLongPress: () => _onEntryLongPress(e),
+        onTap: () => _onEntryTap(e,
+            visibleEntries: visibleEntries, imgs: imgs, vids: vids),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: 46,
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: _entryDirThumb(e),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(
+                      child: Text(e.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    if (origin.isNotEmpty)
+                      Flexible(
+                        child: Text(origin,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: AppThemeColors.subtext, fontSize: 11)),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                selected
+                    ? Icons.check_circle
+                    : choosing
+                        ? Icons.radio_button_unchecked
+                        : Icons.chevron_right,
+                color: selected ? primary : AppThemeColors.subtext,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _embyThumb(Entry e) {
@@ -407,17 +607,14 @@ extension _FolderDetailRendering on _FolderDetailPageState {
   }
 
   Widget _listItem(Entry e, List<Entry> visibleEntries, List<String> imgs,
-      List<String> vids) {
+      List<String> vids, BorderRadius radius) {
     if (e.isLoading) {
-      return const Card(
-        child: SizedBox(
-          height: 72,
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        ),
+      return const Center(
+        child: CircularProgressIndicator(strokeWidth: 2),
       );
     }
     if (e.typeKey == 'hint') {
-      return Card(
+      return Center(
         child: ListTile(
           leading: const Icon(Icons.info_outline),
           title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -431,7 +628,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
       );
     }
     if (e.typeKey == 'emby_login') {
-      return Card(
+      return Center(
         child: ListTile(
           leading: const Icon(Icons.account_circle_outlined),
           title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -442,7 +639,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
       );
     }
     if (e.typeKey == 'emby_empty') {
-      return Card(
+      return Center(
         child: ListTile(
           leading: const Icon(Icons.bookmark_border),
           title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -453,7 +650,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
       );
     }
     if (e.typeKey == 'wd_error') {
-      return Card(
+      return Center(
         child: ListTile(
           leading: const Icon(Icons.cloud_off_outlined),
           title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -498,56 +695,47 @@ extension _FolderDetailRendering on _FolderDetailPageState {
       leading = const _CoverPlaceholder();
     }
 
-    return Card(
+    return Ink(
       color: selected
           ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.10)
           : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: selected
-            ? BorderSide(
-                color: Theme.of(context)
-                    .colorScheme
-                    .primary
-                    .withValues(alpha: 0.55),
-                width: 1.3,
-              )
-            : BorderSide.none,
-      ),
       child: _FolderEntryInteractive(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radius,
         onSecondaryTapDown: (d) => _ctxEntryMenu(e, d.globalPosition),
         onLongPress: () => _onEntryLongPress(e),
         onTap: () => _onEntryTap(e,
             visibleEntries: visibleEntries, imgs: imgs, vids: vids),
-        child: ListTile(
-          leading: SizedBox(
-            width: 56,
-            height: 56,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Stack(
-                children: [
-                  Positioned.fill(child: leading),
-                  if (selected)
-                    const Positioned(
-                      right: 4,
-                      top: 4,
-                      child: Icon(Icons.check_circle, color: Colors.white),
-                    ),
-                ],
+        child: Align(
+          alignment: Alignment.center,
+          child: ListTile(
+            leading: SizedBox(
+              width: 56,
+              height: 56,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: leading),
+                    if (selected)
+                      const Positioned(
+                        right: 4,
+                        top: 4,
+                        child: Icon(Icons.check_circle, color: Colors.white),
+                      ),
+                  ],
+                ),
               ),
             ),
+            title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(
+              _entrySubtitle(e, includeSize: true),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: _selectionMode && selectable && !selected
+                ? const Icon(Icons.radio_button_unchecked, size: 20)
+                : null,
           ),
-          title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(
-            _entrySubtitle(e, includeSize: true),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: _selectionMode && selectable && !selected
-              ? const Icon(Icons.radio_button_unchecked, size: 20)
-              : null,
         ),
       ),
     );
@@ -624,7 +812,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
           : (_isVidName(e.name)
               ? Icons.play_circle_outline
               : Icons.insert_drive_file_outlined);
-    } else if (isPageImagePath(e.localPath!)) {
+    } else if (e.localPath != null && isPageImagePath(e.localPath!)) {
       preview = _fadeInPreview(
         _ProportionalPreviewBox(
           child: _animatedImageFile(
@@ -635,7 +823,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
         keySeed: e.localPath,
       );
       badge = Icons.image_outlined;
-    } else if (isPageVideoPath(e.localPath!)) {
+    } else if (e.localPath != null && isPageVideoPath(e.localPath!)) {
       preview = _fadeInPreview(
         _ProportionalPreviewBox(
           child: VideoThumbImage(videoPath: e.localPath!),
@@ -669,66 +857,95 @@ extension _FolderDetailRendering on _FolderDetailPageState {
         onTap: () => _onEntryTap(e,
             visibleEntries: visibleEntries, imgs: imgs, vids: vids),
         borderRadius: radius,
-        child: Column(
-          children: [
-            Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(child: preview),
-                  if (selected)
+        child: LayoutBuilder(builder: (context, constraints) {
+          return Column(
+            children: [
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: preview),
+                    if (selected)
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.check,
+                              size: 14, color: Colors.white),
+                        ),
+                      ),
+                    if (_selectionMode && selectable && !selected)
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.32),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.circle_outlined,
+                              size: 14, color: Colors.white),
+                        ),
+                      ),
                     Positioned(
-                      left: 8,
+                      right: 8,
                       top: 8,
                       child: Container(
-                        padding: const EdgeInsets.all(4),
+                        padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.check,
-                            size: 14, color: Colors.white),
+                            color: Colors.black.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(999)),
+                        child: Icon(badge, size: 16, color: Colors.white),
                       ),
                     ),
-                  if (_selectionMode && selectable && !selected)
-                    Positioned(
-                      left: 8,
-                      top: 8,
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.32),
-                          shape: BoxShape.circle,
+                  ],
+                ),
+              ),
+              ConstrainedBox(
+                constraints:
+                    BoxConstraints(maxHeight: constraints.maxHeight / 2),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            e.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
                         ),
-                        child: const Icon(Icons.circle_outlined,
-                            size: 14, color: Colors.white),
-                      ),
-                    ),
-                  Positioned(
-                    right: 8,
-                    top: 8,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(999)),
-                      child: Icon(badge, size: 16, color: Colors.white),
+                        Flexible(
+                          child: Text(
+                            _entrySubtitle(e, includeSize: false),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 11, color: AppThemeColors.subtext),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-            ListTile(
-              dense: true,
-              title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                _entrySubtitle(e, includeSize: false),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
+            ],
+          );
+        }),
       ),
     );
   }

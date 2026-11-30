@@ -29,10 +29,9 @@ class _TagsView extends StatelessWidget {
 
     return Column(children: [
       Material(
-        color: theme.colorScheme.surface,
-        elevation: 0.6,
+        color: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,8 +74,7 @@ class _TagsView extends StatelessWidget {
                               icon: const Icon(Icons.close, size: 18),
                               onPressed: () => onQueryChanged(''),
                             ),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                      fillColor: AppThemeColors.chipBackground,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 10),
                     ),
@@ -91,12 +89,17 @@ class _TagsView extends StatelessWidget {
         child: tags.isEmpty
             ? const Center(child: Text('没有匹配的标签'))
             : ListView.separated(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 18),
                 itemCount: tags.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (_, i) {
                   final t = tags[i];
                   final count = TagStore.I.targetsOfTag(t.id).length;
-                  return ListTile(
+                  return Material(
+                    color: AppThemeColors.glass,
+                    borderRadius: BorderRadius.circular(18),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: Color(t.colorValue),
                       child: const Icon(Icons.sell_outlined,
@@ -181,6 +184,7 @@ class _TagsView extends StatelessWidget {
                         const PopupMenuItem(value: 'delete', child: Text('删除')),
                       ],
                     ),
+                    ),
                   );
                 },
               ),
@@ -208,16 +212,16 @@ class _FileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final radius = BorderRadius.circular(14);
+    final radius = BorderRadius.circular(20);
 
     final showTags = tags.take(2).toList();
     final rest = tags.length - showTags.length;
 
     return Material(
-      color: theme.colorScheme.surface,
+      color: AppThemeColors.glass,
       borderRadius: radius,
-      elevation: 0.4,
+      clipBehavior: Clip.antiAlias,
+      elevation: 0,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
@@ -226,7 +230,7 @@ class _FileCard extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(14)),
+                  const BorderRadius.vertical(top: Radius.circular(20)),
               child: AspectRatio(
                 aspectRatio: 16 / 9,
                 child: Stack(

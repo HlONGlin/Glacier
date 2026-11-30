@@ -19,21 +19,22 @@ Future<String?> _textInput(BuildContext context,
   return _panel<String>(
     context,
     Material(
-      borderRadius: BorderRadius.circular(14),
+      color: Theme.of(context).dialogTheme.backgroundColor,
+      borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             TextField(
                 controller: c,
                 autofocus: true,
                 decoration: InputDecoration(hintText: hint),
                 onSubmitted: (_) => Navigator.pop(context, c.text.trim())),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               TextButton(
                   onPressed: () => Navigator.pop(context),
@@ -55,17 +56,18 @@ Future<bool> _confirm(BuildContext context,
   final res = await _panel<bool>(
     context,
     Material(
-      borderRadius: BorderRadius.circular(14),
+      color: Theme.of(context).dialogTheme.backgroundColor,
+      borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            Text(message),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 18),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               TextButton(
                   onPressed: () => Navigator.pop(context, false),
@@ -135,58 +137,94 @@ class _CtxItem<T> {
 
 Future<T?> _ctxMenu<T>(
     BuildContext context, Offset pos, List<_CtxItem<T>> items) {
-  // App-friendly: full-screen bottom sheet style, no animation.
-  return showGeneralDialog<T>(
+  // iOS-style action sheet: a rounded group of actions above the screen edge.
+  return showModalBottomSheet<T>(
     context: context,
-    barrierDismissible: true,
-    barrierLabel: 'ctx',
-    barrierColor: Colors.black54,
-    transitionDuration: Duration.zero,
-    pageBuilder: (ctx, _, __) {
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black38,
+    useSafeArea: true,
+    showDragHandle: false,
+    builder: (ctx) {
+      final sheetColor = Theme.of(ctx).brightness == Brightness.dark
+          ? const Color(0xFF1C1C1E)
+          : Colors.white;
       return SafeArea(
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: Material(
-            color: Theme.of(ctx).colorScheme.surface,
-            child: SizedBox(
-              height: MediaQuery.of(ctx).size.height,
-              width: double.infinity,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    child: Row(
-                      children: [
-                        const Expanded(
-                          child: Text('选择操作',
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w600)),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          icon: const Icon(Icons.close),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Material(
+                  color: sheetColor,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < items.length; i++) ...[
+                        if (i > 0)
+                          Divider(
+                              height: 0.5,
+                              thickness: 0.5,
+                              color: AppThemeColors.divider),
+                        InkWell(
+                          onTap: () => Navigator.of(ctx).pop(items[i].value),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 15),
+                            child: Row(children: [
+                              Icon(items[i].icon,
+                                  size: 22,
+                                  color: items[i].value.toString() == 'delete'
+                                      ? Theme.of(ctx).colorScheme.error
+                                      : Theme.of(ctx).colorScheme.primary),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  items[i].label,
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    color: items[i].value.toString() ==
+                                            'delete'
+                                        ? Theme.of(ctx).colorScheme.error
+                                        : AppThemeColors.text,
+                                  ),
+                                ),
+                              ),
+                            ]),
+                          ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: items.length,
-                      itemBuilder: (c, i) {
-                        final it = items[i];
-                        return ListTile(
-                          leading: Icon(it.icon),
-                          title: Text(it.label),
-                          onTap: () => Navigator.of(ctx).pop(it.value),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Material(
+                  color: sheetColor,
+                  child: InkWell(
+                    onTap: () => Navigator.of(ctx).pop(),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        child: Text(
+                          '取消',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(ctx).colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -217,10 +255,12 @@ Future<T?> _picker<T>(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(children: [
-                Icon(iconOf(o), size: 18),
-                const SizedBox(width: 10),
+                Icon(iconOf(o), size: 20, color: AppThemeColors.subtext),
+                const SizedBox(width: 12),
                 Expanded(child: Text(labelOf(o))),
-                if (o == current) const Icon(Icons.check, size: 18),
+                if (o == current)
+                  Icon(Icons.check,
+                      size: 20, color: Theme.of(context).colorScheme.primary),
               ]),
             ),
           ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/utils/redaction.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 
 const double kMinTapTarget = 44;
 
@@ -61,8 +62,10 @@ void showAppToast(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       duration: duration,
       action: action,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       backgroundColor:
-          error ? const Color(0xFFC0392B) : const Color(0xFF1F2937),
+          error ? const Color(0xFFFF3B30) : const Color(0xE62C2C2E),
       content: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis),
     ),
   );
@@ -166,33 +169,34 @@ class AppThemePalette {
 class AppThemePalettes {
   static const AppThemePalette glacierLight = AppThemePalette(
     brightness: Brightness.light,
-    seed: Color(0xFF0E7490),
-    bg: Color(0xFFF3F7FB),
-    text: Color(0xFF111827),
-    subtext: Color(0xFF64748B),
-    glass: Color(0xCCFFFFFF),
-    glassBorder: Color(0x33FFFFFF),
-    divider: Color(0x1A000000),
-    chipBackground: Color(0xFFE3EAF2),
-    buttonBackground: Color(0xFFD5E1EE),
-    control: Color(0xD1FFFFFF),
-    controlBorder: Color(0x14000000),
-    appBarTint: Color(0xFFFFFFFF),
-    appBarDivider: Color(0x0F000000),
+    // Apple system palette: grouped gray canvas, white cards, system blue.
+    seed: Color(0xFF007AFF),
+    bg: Color(0xFFF2F2F7),
+    text: Color(0xFF1C1C1E),
+    subtext: Color(0xFF8E8E93),
+    glass: Color(0xFFFFFFFF),
+    glassBorder: Color(0x0F000000),
+    divider: Color(0x1F3C3C43),
+    chipBackground: Color(0xFFE5E5EA),
+    buttonBackground: Color(0xFFE5E5EA),
+    control: Color(0xFFFFFFFF),
+    controlBorder: Color(0x143C3C43),
+    appBarTint: Color(0xFFF2F2F7),
+    appBarDivider: Color(0x1F3C3C43),
     selectionBar: Color(0xF2FFFFFF),
     shadow: Color(0x0F000000),
-    placeholder: Color(0x14000000),
-    skeletonBorder: Color(0xB8FFFFFF),
-    splash: Color(0x14000000),
+    placeholder: Color(0xFFE9E9EE),
+    skeletonBorder: Color(0x00FFFFFF),
+    splash: Color(0x0F000000),
     highlight: Color(0x08000000),
     backgroundGradient: <Color>[
-      Color(0xFFF7F6FF),
-      Color(0xFFEFF4FF),
-      Color(0xFFF6FBFF),
+      Color(0xFFF2F2F7),
+      Color(0xFFF2F2F7),
+      Color(0xFFF2F2F7),
     ],
     skeletonGradient: <Color>[
-      Color(0xFFE9EEF6),
-      Color(0xFFF2F5FA),
+      Color(0xFFE5E5EA),
+      Color(0xFFEFEFF4),
     ],
     statusBarStyle: SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -203,33 +207,33 @@ class AppThemePalettes {
 
   static const AppThemePalette glacierDark = AppThemePalette(
     brightness: Brightness.dark,
-    seed: Color(0xFF0E7490),
-    bg: Color(0xFF080B10),
-    text: Color(0xFFE7EDF2),
-    subtext: Color(0xFF9AA6B2),
-    glass: Color(0xFF11161E),
-    glassBorder: Color(0x66374452),
-    divider: Color(0x55313B47),
-    chipBackground: Color(0xFF202833),
-    buttonBackground: Color(0xFF2B394A),
-    control: Color(0xFF11161E),
-    controlBorder: Color(0x66374452),
-    appBarTint: Color(0xFF11161E),
-    appBarDivider: Color(0x55313B47),
-    selectionBar: Color(0xFF11161E),
+    seed: Color(0xFF0A84FF),
+    bg: Color(0xFF000000),
+    text: Color(0xFFFFFFFF),
+    subtext: Color(0xFF98989F),
+    glass: Color(0xFF1C1C1E),
+    glassBorder: Color(0x14FFFFFF),
+    divider: Color(0x59545458),
+    chipBackground: Color(0xFF2C2C2E),
+    buttonBackground: Color(0xFF2C2C2E),
+    control: Color(0xFF1C1C1E),
+    controlBorder: Color(0x1FFFFFFF),
+    appBarTint: Color(0xFF000000),
+    appBarDivider: Color(0x59545458),
+    selectionBar: Color(0xF21C1C1E),
     shadow: Color(0x4D000000),
-    placeholder: Color(0xFF1A212B),
-    skeletonBorder: Color(0x33374452),
+    placeholder: Color(0xFF2C2C2E),
+    skeletonBorder: Color(0x00FFFFFF),
     splash: Color(0x14FFFFFF),
     highlight: Color(0x08FFFFFF),
     backgroundGradient: <Color>[
-      Color(0xFF080B10),
-      Color(0xFF0D131B),
-      Color(0xFF11161E),
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFF000000),
     ],
     skeletonGradient: <Color>[
-      Color(0xFF151B24),
-      Color(0xFF202834),
+      Color(0xFF1C1C1E),
+      Color(0xFF2C2C2E),
     ],
     statusBarStyle: SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -284,11 +288,17 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: palette.seed,
       brightness: brightness,
-    ).copyWith(surface: palette.bg);
+    ).copyWith(
+      primary: palette.seed,
+      onPrimary: Colors.white,
+      surface: palette.bg,
+      surfaceTint: Colors.transparent,
+      error: palette.isDark ? const Color(0xFFFF453A) : const Color(0xFFFF3B30),
+    );
 
     final baseBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: palette.text.withValues(alpha: 0.16)),
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide.none,
     );
 
     final buttonShape = RoundedRectangleBorder(
@@ -304,6 +314,64 @@ class AppTheme {
       dividerColor: palette.divider,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFF34C759);
+          }
+          return palette.isDark
+              ? const Color(0xFF39393D)
+              : const Color(0xFFE9E9EA);
+        }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      sliderTheme: SliderThemeData(
+        trackHeight: 4,
+        activeTrackColor: scheme.primary,
+        inactiveTrackColor:
+            palette.isDark ? const Color(0xFF39393D) : const Color(0xFFD1D1D6),
+        thumbColor: Colors.white,
+        overlayColor: scheme.primary.withValues(alpha: 0.12),
+        valueIndicatorColor:
+            palette.isDark ? const Color(0xFF2C2C2E) : const Color(0xFF3A3A3C),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.bg,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: palette.isDark ? const Color(0xFF2C2C2E) : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primary,
+        foregroundColor: Colors.white,
+        elevation: 2,
+        highlightElevation: 3,
+        extendedTextStyle:
+            const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+        ),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStateProperty.all(
+            palette.isDark ? const Color(0xFF2C2C2E) : Colors.white,
+          ),
+          surfaceTintColor: WidgetStateProperty.all(Colors.transparent),
+        ),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -353,21 +421,26 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: palette.bg,
+        backgroundColor:
+            palette.isDark ? const Color(0xFF1C1C1E) : Colors.white,
         elevation: 0,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(28),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: scheme.primary,
       ),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -376,7 +449,7 @@ class AppTheme {
         enabledBorder: baseBorder,
         focusedBorder: baseBorder.copyWith(
           borderSide: BorderSide(
-              color: scheme.primary.withValues(alpha: 0.65), width: 1.4),
+              color: scheme.primary.withValues(alpha: 0.7), width: 1.2),
         ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -628,7 +701,7 @@ class Glass extends StatelessWidget {
     super.key,
     required this.child,
     this.blur = 18,
-    this.radius = 16,
+    this.radius = 20,
     this.padding,
     this.color,
     this.gradient,
@@ -638,7 +711,8 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surfaceColor = color ?? AppThemeColors.glass;
-    final b = border ?? Border.all(color: AppThemeColors.glassBorder, width: 1);
+    final b =
+        border ?? Border.all(color: AppThemeColors.glassBorder, width: 0.5);
 
     final surface = Container(
       decoration: BoxDecoration(
@@ -678,8 +752,8 @@ class GlassCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
-    this.radius = 16,
-    this.blur = 18,
+    this.radius = 20,
+    this.blur = 0,
   });
 
   @override
@@ -693,7 +767,12 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// iOS-like translucent AppBar (with blur).
+/// iOS-style navigation bar built on `liquid_glass_widgets`.
+///
+/// Keeps the original call shape (title / actions / leading / bottom) so pages
+/// do not change. The back arrow and trailing actions are turned into glass
+/// buttons; a missing leading widget falls back to an automatic back button
+/// when the route can pop.
 class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? title;
   final List<Widget>? actions;
@@ -711,8 +790,8 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.leading,
     this.bottom,
     this.centerTitle = true,
-    this.blur = 18,
-    this.opacity = 0.78,
+    this.blur = 24,
+    this.opacity = 0.72,
     this.tint,
   });
 
@@ -724,37 +803,135 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final bg = (tint ?? AppThemeColors.appBarTint)
-        .withValues(alpha: AppThemeColors.dark ? 0.94 : opacity);
+        .withValues(alpha: AppThemeColors.dark ? 0.72 : opacity);
     final statusBarStyle = AppThemeColors.statusBarStyle;
 
-    return AppBar(
-      systemOverlayStyle: statusBarStyle,
-      title: title,
-      actions: actions,
-      leading: leading,
-      centerTitle: centerTitle,
-      bottom: bottom,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-      flexibleSpace: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            color: bg,
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppThemeColors.appBarDivider,
-                    width: 0.8,
+    // Glass buttons need a glass layer above them; give the bar its own.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarStyle,
+      child: SizedBox(
+        // Scaffold hands the app bar "preferred height + status bar height".
+        height: preferredSize.height + MediaQuery.paddingOf(context).top,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: Container(
+                  color: bg,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: AppThemeColors.appBarDivider,
+                          width: 0.5,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+            lg.AdaptiveLiquidGlassLayer(
+              settings: const lg.LiquidGlassSettings(
+                thickness: 22,
+                blur: 6,
+                refractiveIndex: 1.3,
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: kToolbarHeight,
+                      child: _GlassBarRow(
+                        title: title,
+                        leading: leading,
+                        actions: actions,
+                        centerTitle: centerTitle,
+                      ),
+                    ),
+                    if (bottom != null) bottom!,
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _GlassBarRow extends StatelessWidget {
+  final Widget? title;
+  final Widget? leading;
+  final List<Widget>? actions;
+  final bool centerTitle;
+
+  const _GlassBarRow({
+    required this.title,
+    required this.leading,
+    required this.actions,
+    required this.centerTitle,
+  });
+
+  /// Wraps an [IconButton] icon in a glass button, keeping its callback and tooltip.
+  Widget _glassify(Widget w) {
+    if (w is! IconButton || w.onPressed == null) return w;
+    final button = lg.GlassButton(
+      icon: w.icon,
+      onTap: w.onPressed!,
+      width: 40,
+      height: 40,
+      iconSize: 20,
+    );
+    final tip = w.tooltip;
+    return tip == null ? button : Tooltip(message: tip, child: button);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final lead = leading != null
+        ? _glassify(leading!)
+        : (canPop
+            ? _glassify(IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                tooltip: '返回',
+                onPressed: () => Navigator.maybePop(context),
+              ))
+            : null);
+    final trail = <Widget>[
+      for (final a in actions ?? const <Widget>[]) _glassify(a),
+    ];
+
+    final titleWidget = title == null
+        ? const SizedBox.shrink()
+        : DefaultTextStyle.merge(
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: AppThemeColors.text,
+            ),
+            child: title!,
+          );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          SizedBox(width: 44, child: lead),
+          Expanded(
+            child: Align(
+              alignment: centerTitle ? Alignment.center : Alignment.centerLeft,
+              child: titleWidget,
+            ),
+          ),
+          for (final t in trail) ...[const SizedBox(width: 6), t],
+          if (trail.isEmpty) const SizedBox(width: 44),
+        ],
       ),
     );
   }
@@ -766,6 +943,8 @@ class ControlChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final Color? tint;
+  final bool compact;
+  final bool iconOnly;
 
   const ControlChip({
     super.key,
@@ -774,46 +953,60 @@ class ControlChip extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.tint,
+    this.compact = false,
+    this.iconOnly = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = tint ?? Theme.of(context).colorScheme.primary;
     final bg = selected
-        ? c.withValues(alpha: AppThemeColors.dark ? 0.26 : 0.14)
+        ? c.withValues(alpha: AppThemeColors.dark ? 0.28 : 0.12)
         : AppThemeColors.control;
-    final border = selected
-        ? c.withValues(alpha: AppThemeColors.dark ? 0.48 : 0.25)
-        : AppThemeColors.controlBorder;
+    final border = selected ? Colors.transparent : AppThemeColors.controlBorder;
     final fg = selected ? c : AppThemeColors.text;
 
-    return InkWell(
+    final chip = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: 10)
+            : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        constraints: iconOnly ? const BoxConstraints(minWidth: 44) : null,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: border),
+          border: Border.all(color: border, width: 0.5),
         ),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 16, color: fg),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: fg,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+            if (!iconOnly) ...[
+              SizedBox(width: compact ? 5 : 6),
+              ConstrainedBox(
+                constraints: compact
+                    ? const BoxConstraints(maxWidth: 96)
+                    : const BoxConstraints(),
+                child: Text(
+                  label,
+                  maxLines: compact ? 1 : null,
+                  overflow: compact ? TextOverflow.ellipsis : null,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
     );
+    return iconOnly ? Tooltip(message: label, child: chip) : chip;
   }
 }
 
@@ -846,7 +1039,6 @@ class TopActionMenu<T> extends StatelessWidget {
     return PopupMenuButton<T>(
       tooltip: tooltip,
       onSelected: onSelected,
-      color: AppThemeColors.glass,
       itemBuilder: (_) => [
         for (final it in items)
           PopupMenuItem<T>(
@@ -861,14 +1053,11 @@ class TopActionMenu<T> extends StatelessWidget {
           ),
       ],
       child: Container(
-        height: 40,
-        width: 40,
+        height: 36,
+        width: 36,
         decoration: BoxDecoration(
-          color: AppThemeColors.control,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppThemeColors.controlBorder,
-          ),
+          color: AppThemeColors.chipBackground,
+          shape: BoxShape.circle,
         ),
         child: Icon(Icons.more_horiz, size: 20, color: AppThemeColors.text),
       ),
@@ -877,6 +1066,7 @@ class TopActionMenu<T> extends StatelessWidget {
 }
 
 class FilterBar extends StatelessWidget {
+  static const double height = 52;
   final List<Widget> children;
 
   const FilterBar({
@@ -887,7 +1077,7 @@ class FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 52,
+      height: height,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),

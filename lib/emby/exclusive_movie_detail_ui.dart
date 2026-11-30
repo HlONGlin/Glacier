@@ -46,7 +46,7 @@ Widget _buildMovieSummaryPanel(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: palette.panel,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

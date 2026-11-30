@@ -22,8 +22,8 @@ extension _FolderDetailOpenActions on _FolderDetailPageState {
       return;
     }
     final maxExtent = _scrollController.position.maxScrollExtent;
-    final roughOffset =
-        _estimateScrollOffsetForIndex(index).clamp(0.0, maxExtent);
+    final roughOffset = _estimateScrollOffsetForIndex(index, currentVisible)
+        .clamp(0.0, maxExtent);
     try {
       _scrollController.jumpTo(roughOffset);
     } catch (_) {}

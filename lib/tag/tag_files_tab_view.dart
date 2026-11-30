@@ -181,11 +181,12 @@ class _FilesTabViewState extends State<_FilesTabView> {
         tagsForItem: tagsForItem,
       ),
       child: Material(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        elevation: 0.3,
+        color: AppThemeColors.glass,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        elevation: 0,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(18),
           onTap: () => widget.onTapItem(it),
           child: Padding(
             padding: const EdgeInsets.all(10),
@@ -375,7 +376,6 @@ class _TagFilterHeader extends StatelessWidget {
   }
 
   Widget _sortButton(BuildContext context) {
-    final theme = Theme.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -410,11 +410,11 @@ class _TagFilterHeader extends StatelessWidget {
             ),
           ],
           child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: theme.dividerColor),
+              borderRadius: BorderRadius.circular(999),
+              color: AppThemeColors.chipBackground,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -430,14 +430,14 @@ class _TagFilterHeader extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(999),
           onTap: onToggleSortOrder,
           child: Container(
-            height: 40,
-            width: 44,
+            height: 36,
+            width: 40,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: theme.dividerColor),
+              borderRadius: BorderRadius.circular(999),
+              color: AppThemeColors.chipBackground,
             ),
             alignment: Alignment.center,
             child: Icon(
@@ -454,17 +454,16 @@ class _TagFilterHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final active = selectedTagCount > 0;
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(999),
       onTap: onOpenTagFilter,
       child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-              color: active ? theme.colorScheme.primary : theme.dividerColor),
-          color:
-              active ? theme.colorScheme.primary.withValues(alpha: 0.08) : null,
+          borderRadius: BorderRadius.circular(999),
+          color: active
+              ? theme.colorScheme.primary.withValues(alpha: 0.14)
+              : AppThemeColors.chipBackground,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -486,7 +485,6 @@ class _TagFilterHeader extends StatelessWidget {
       : Icons.view_list_outlined;
 
   Widget _viewModeButton(BuildContext context) {
-    final theme = Theme.of(context);
     return PopupMenuButton<_TagFilesViewMode>(
       tooltip: '视图模式',
       initialValue: viewMode,
@@ -514,11 +512,11 @@ class _TagFilterHeader extends StatelessWidget {
         ),
       ],
       child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.dividerColor),
+          borderRadius: BorderRadius.circular(999),
+          color: AppThemeColors.chipBackground,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -538,10 +536,9 @@ class _TagFilterHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final showSearch = searchExpanded || query.trim().isNotEmpty;
     return Material(
-      color: Theme.of(context).colorScheme.surface,
-      elevation: 0.6,
+      color: Colors.transparent,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -581,8 +578,7 @@ class _TagFilterHeader extends StatelessWidget {
                             icon: const Icon(Icons.close, size: 18),
                             onPressed: () => onQueryChanged(''),
                           ),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                    fillColor: AppThemeColors.chipBackground,
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 10),
                   ),

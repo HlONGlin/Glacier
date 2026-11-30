@@ -93,18 +93,18 @@ extension _EmbySeriesDetailUi on _EmbySeriesDetailPageState {
     final code = _episodeCode(ep.item);
     final title = code.isEmpty ? ep.title : '$code · ${ep.title}';
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       onTap: () => _playEpisode(ep, pool: playlist),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: p.panel,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               child: SizedBox(
                 width: 156,
                 height: 88,
@@ -279,7 +279,7 @@ extension _EmbySeriesDetailUi on _EmbySeriesDetailPageState {
               : (no == null ? ep.title : '$no. ${ep.title}');
           final thumb = _episodeThumbUrl(ep).trim();
           return InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             onTap: () => _playEpisode(ep, pool: playlist),
             child: SizedBox(
               width: 182,
@@ -289,7 +289,7 @@ extension _EmbySeriesDetailUi on _EmbySeriesDetailPageState {
                   AspectRatio(
                     aspectRatio: 16 / 9,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -359,7 +359,7 @@ extension _EmbySeriesDetailUi on _EmbySeriesDetailPageState {
         itemBuilder: (_, i) {
           final season = items[i];
           return InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             onTap: () => _openSeason(season),
             child: SizedBox(
               width: 112,
@@ -369,7 +369,7 @@ extension _EmbySeriesDetailUi on _EmbySeriesDetailPageState {
                   AspectRatio(
                     aspectRatio: 0.67,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                       child: season.coverUrl.trim().isEmpty
                           ? ColoredBox(
                               color: p.coverPlaceholderBg,

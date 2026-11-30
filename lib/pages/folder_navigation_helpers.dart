@@ -1,32 +1,30 @@
 part of '../pages.dart';
 
 extension _FolderNavigationHelperMethods on _FolderDetailPageState {
-  String _stackBreadcrumb() {
-    String labelFor(NavCtx ctx) {
-      final t = (ctx.title ?? '').trim();
-      if (t.isNotEmpty) return t;
-      if (ctx.kind == CtxKind.local) {
-        final v = p.basename(ctx.localDir ?? '').trim();
-        return v.isEmpty ? '本地目录' : v;
-      }
-      if (ctx.kind == CtxKind.webdav) {
-        final rel = ctx.wdRel.endsWith('/')
-            ? ctx.wdRel.substring(0, ctx.wdRel.length - 1)
-            : ctx.wdRel;
-        return rel.isEmpty ? 'WebDAV' : p.basename(rel);
-      }
-      if (ctx.kind == CtxKind.emby) {
-        return ctx.embyPath == 'favorites' ? 'Emby 收藏' : 'Emby';
-      }
-      return widget.collection.name;
+  String _folderLabel(NavCtx ctx) {
+    final t = (ctx.title ?? '').trim();
+    if (t.isNotEmpty) return t;
+    if (ctx.kind == CtxKind.local) {
+      final v = p.basename(ctx.localDir ?? '').trim();
+      return v.isEmpty ? '本地目录' : v;
     }
-
-    final nodes = <String>[widget.collection.name];
-    for (final s in _stack.skip(1)) {
-      nodes.add(labelFor(s));
+    if (ctx.kind == CtxKind.webdav) {
+      final rel = ctx.wdRel.endsWith('/')
+          ? ctx.wdRel.substring(0, ctx.wdRel.length - 1)
+          : ctx.wdRel;
+      return rel.isEmpty ? 'WebDAV' : p.basename(rel);
     }
-    return nodes.join(' / ');
+    if (ctx.kind == CtxKind.emby) {
+      return ctx.embyPath == 'favorites' ? 'Emby 收藏' : 'Emby';
+    }
+    return widget.collection.name;
   }
+
+  String _parentBreadcrumb() => [
+        widget.collection.name,
+        if (_stack.length > 3) '…',
+        if (_stack.length > 2) _folderLabel(_stack[_stack.length - 2]),
+      ].join(' › ');
 
   NavCtx? _navForDirectoryEntry(Entry e) {
     if (!e.isDir) return null;
