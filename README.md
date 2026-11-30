@@ -23,8 +23,8 @@
 
 <table>
   <tr>
-    <td align="center"><img src="assets/feature/android-walkthrough/01-home.jpg" width="260" alt="默认 UI 收藏夹首页" /><br /><sub>收藏夹首页</sub></td>
-    <td align="center"><img src="assets/feature/android-walkthrough/03-test-root.jpg" width="260" alt="默认 UI 文件夹入口" /><br /><sub>文件夹入口</sub></td>
+    <td align="center"><img src="assets/feature/readme/default-favorites-home.png" width="260" alt="默认 UI 收藏夹首页完整页面，显示卡片和列表切换" /><br /><sub>收藏夹首页</sub></td>
+    <td align="center"><img src="assets/feature/readme/default-folder-entry.png" width="260" alt="默认 UI 文件夹入口完整页面，显示 Photos 和 Videos 目录" /><br /><sub>文件夹入口</sub></td>
   </tr>
 </table>
 
