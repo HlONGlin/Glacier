@@ -40,6 +40,17 @@
   </tr>
 </table>
 
+### 图片查看
+
+支持分页切换单张图片，也支持纵向连续浏览整个目录。
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/feature/readme/default-image-viewer-paged.png" width="100%" alt="默认 UI 图片查看器分页浏览，横屏显示单张图片与页码控件" /><br /><sub>分页浏览</sub></td>
+    <td align="center"><img src="assets/feature/readme/default-image-viewer-continuous.png" width="100%" alt="默认 UI 图片查看器连续浏览，纵向排列目录图片" /><br /><sub>连续浏览</sub></td>
+  </tr>
+</table>
+
 ## Emby 专属 UI
 
 Emby 模式提供独立首页，并可浏览媒体库分类、文件夹、图片和视频。以下界面素材来自 Emby 测试库，由 Android 真机截取。
