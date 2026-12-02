@@ -160,20 +160,46 @@ double? _imageAspectRatioFor(_UiItem it) {
   return ratio;
 }
 
-Future<void> _showVideoInfoOnLongPress(
+typedef _EmbyFavoriteChanged = void Function(_UiItem item, bool isFavorite);
+
+VoidCallback? _mediaLongPressAction(
   BuildContext context,
   _UiItem item,
   _EmbyPalette palette,
+  _EmbyFavoriteChanged onFavoriteChanged,
+) {
+  final media = item.item;
+  if (media.id.trim().isEmpty || !embyNativeItemIsBrowsableFavorite(media)) {
+    return null;
+  }
+  return () => unawaited(_showMediaInfo(
+        context,
+        item,
+        palette,
+        onFavoriteChanged,
+      ));
+}
+
+Future<void> _showMediaInfo(
+  BuildContext context,
+  _UiItem item,
+  _EmbyPalette palette,
+  _EmbyFavoriteChanged onFavoriteChanged,
 ) async {
-  if (!embyNativeItemIsVideo(item.item)) return;
-  final enabled = await AppSettings.getEmbyVideoLongPressDetailsEnabled();
-  if (!enabled || !context.mounted) return;
+  final showVideoDetails = embyNativeItemIsVideo(item.item) &&
+      await AppSettings.getEmbyVideoLongPressDetailsEnabled();
+  if (!context.mounted) return;
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _EmbyVideoInfoSheet(item: item, palette: palette),
+    builder: (_) => _EmbyMediaInfoSheet(
+      item: item,
+      palette: palette,
+      showVideoDetails: showVideoDetails,
+      onFavoriteChanged: onFavoriteChanged,
+    ),
   );
 }
 
@@ -224,20 +250,30 @@ String _embyMediaInfoBitRate(int? bitRate) {
   return '$bits bps';
 }
 
-class _EmbyVideoInfoSheet extends StatefulWidget {
+class _EmbyMediaInfoSheet extends StatefulWidget {
   final _UiItem item;
   final _EmbyPalette palette;
+  final bool showVideoDetails;
+  final _EmbyFavoriteChanged onFavoriteChanged;
 
-  const _EmbyVideoInfoSheet({required this.item, required this.palette});
+  const _EmbyMediaInfoSheet({
+    required this.item,
+    required this.palette,
+    required this.showVideoDetails,
+    required this.onFavoriteChanged,
+  });
 
   @override
-  State<_EmbyVideoInfoSheet> createState() => _EmbyVideoInfoSheetState();
+  State<_EmbyMediaInfoSheet> createState() => _EmbyMediaInfoSheetState();
 }
 
-class _EmbyVideoInfoSheetState extends State<_EmbyVideoInfoSheet> {
+class _EmbyMediaInfoSheetState extends State<_EmbyMediaInfoSheet> {
   late final EmbyClient _client = EmbyClient(widget.item.account);
   late EmbyItem _details = widget.item.item;
+  late Future<bool> _favorite = _client.isItemFavorite(widget.item.item.id);
   bool _loading = true;
+  bool _savingFavorite = false;
+  bool _favoriteSaveFailed = false;
 
   @override
   void initState() {
@@ -254,6 +290,101 @@ class _EmbyVideoInfoSheetState extends State<_EmbyVideoInfoSheet> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _setFavorite(bool isFavorite) async {
+    if (_savingFavorite) return;
+    final item = widget.item;
+    setState(() {
+      _savingFavorite = true;
+      _favoriteSaveFailed = false;
+    });
+    try {
+      await _client.setItemFavorite(item.item.id, isFavorite);
+    } catch (error, stackTrace) {
+      AppLogger.error('Emby favorite update failed',
+          error: error, stackTrace: stackTrace, tag: 'emby');
+      if (!mounted) return;
+      setState(() {
+        _savingFavorite = false;
+        _favoriteSaveFailed = true;
+      });
+      return;
+    }
+    EmbyReadCoordinator.invalidateFavorites(item.account.id);
+    if (!mounted) return;
+    setState(() {
+      _favorite = Future<bool>.value(isFavorite);
+      _savingFavorite = false;
+    });
+    widget.onFavoriteChanged(item, isFavorite);
+    showAppToast(context, isFavorite ? '已加入 Emby 收藏' : '已取消 Emby 收藏');
+  }
+
+  Widget _favoriteControl(_EmbyPalette palette) {
+    return FutureBuilder<bool>(
+      future: _favorite,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done ||
+            _savingFavorite) {
+          return SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: null,
+              icon: const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              label: Text(
+                _savingFavorite ? '正在更新 Emby 收藏' : '正在读取 Emby 收藏状态',
+              ),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('读取 Emby 收藏状态失败', style: TextStyle(color: palette.sub)),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  onPressed: () => setState(() {
+                    _favorite = _client.isItemFavorite(widget.item.item.id);
+                  }),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('重试'),
+                ),
+              ),
+            ],
+          );
+        }
+        final isFavorite = snapshot.data ?? false;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                onPressed: () => _setFavorite(!isFavorite),
+                icon: Icon(isFavorite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded),
+                label: Text(isFavorite ? '取消 Emby 收藏' : '加入 Emby 收藏'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                ),
+              ),
+            ),
+            if (_favoriteSaveFailed) ...[
+              const SizedBox(height: 6),
+              Text('收藏操作失败，请检查 Emby 连接后重试',
+                  style: TextStyle(color: palette.sub, fontSize: 12)),
+            ],
+          ],
+        );
+      },
+    );
   }
 
   Map<String, String>? get _headers {
@@ -348,8 +479,9 @@ class _EmbyVideoInfoSheetState extends State<_EmbyVideoInfoSheet> {
   Widget build(BuildContext context) {
     final palette = widget.palette;
     final media = MediaQuery.sizeOf(context);
-    final title = _details.name.trim().isEmpty ? '未命名视频' : _details.name.trim();
+    final title = _details.name.trim().isEmpty ? '未命名媒体' : _details.name.trim();
     final backdrop = _backdropUrl.trim();
+    final isVideo = embyNativeItemIsVideo(_details);
     final status = _details.isPlayed
         ? '已看完'
         : _details.playbackPositionTicks > 0
@@ -456,84 +588,91 @@ class _EmbyVideoInfoSheetState extends State<_EmbyVideoInfoSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _mediaFact(
-                            palette: palette,
-                            icon: Icons.aspect_ratio_rounded,
-                            label: '分辨率',
-                            value: _embyMediaInfoResolution(_details),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _mediaFact(
-                            palette: palette,
-                            icon: Icons.schedule_rounded,
-                            label: '时长',
-                            value:
-                                _embyMediaInfoDuration(_details.runTimeTicks),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _mediaFact(
-                            palette: palette,
-                            icon: Icons.storage_rounded,
-                            label: '大小',
-                            value: _embyMediaInfoFileSize(_details.size),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _mediaFact(
-                            palette: palette,
-                            icon: Icons.speed_rounded,
-                            label: '比特率',
-                            value: _embyMediaInfoBitRate(_details.bitRate),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_loading) ...[
-                      const SizedBox(height: 12),
+                    if (widget.showVideoDetails) ...[
                       Row(
                         children: [
-                          SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: palette.progress,
+                          Expanded(
+                            child: _mediaFact(
+                              palette: palette,
+                              icon: Icons.aspect_ratio_rounded,
+                              label: '分辨率',
+                              value: _embyMediaInfoResolution(_details),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '正在读取媒体信息',
-                            style: TextStyle(color: palette.sub, fontSize: 12),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _mediaFact(
+                              palette: palette,
+                              icon: Icons.schedule_rounded,
+                              label: '时长',
+                              value:
+                                  _embyMediaInfoDuration(_details.runTimeTicks),
+                            ),
                           ),
                         ],
                       ),
-                    ],
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _play,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: palette.progress,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                        ),
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(status == '继续播放' ? '继续播放' : '播放'),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _mediaFact(
+                              palette: palette,
+                              icon: Icons.storage_rounded,
+                              label: '大小',
+                              value: _embyMediaInfoFileSize(_details.size),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _mediaFact(
+                              palette: palette,
+                              icon: Icons.speed_rounded,
+                              label: '比特率',
+                              value: _embyMediaInfoBitRate(_details.bitRate),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                      if (_loading) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: palette.progress,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '正在读取媒体信息',
+                              style:
+                                  TextStyle(color: palette.sub, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                    ],
+                    _favoriteControl(palette),
+                    if (isVideo) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _play,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: palette.progress,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          ),
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: Text(status == '继续播放' ? '继续播放' : '播放'),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -581,6 +720,7 @@ class _EmbyExclusiveFavoritesPageState
   Object? _loadError;
   Object? _searchError;
   String _query = '';
+  final _searchController = TextEditingController();
   int _searchSeq = 0;
   Timer? _searchDebounce;
 
@@ -596,9 +736,11 @@ class _EmbyExclusiveFavoritesPageState
   List<_UiItem> _searchResults = const <_UiItem>[];
   String? _selectedAccountId;
   _EmbyHomeTab _homeTab = _EmbyHomeTab.home;
+  double _homeSwipeDistance = 0;
   bool _sectionsLoading = false;
   int _reloadToken = 0;
   final Set<String> _loadedAccountIds = <String>{};
+  final Map<String, int> _favoriteRevisions = <String, int>{};
   final Map<String, int> _latestPreferredStrategy = <String, int>{};
   final Map<String, Set<int>> _latestBlockedStrategies = <String, Set<int>>{};
   final Map<String, String> _folderCoverUrlCache = <String, String>{};
@@ -614,6 +756,7 @@ class _EmbyExclusiveFavoritesPageState
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -622,7 +765,7 @@ class _EmbyExclusiveFavoritesPageState
   _UiItem _toUiItem(EmbyAccount account, EmbyClient client, EmbyItem item,
       {int maxWidth = 420}) {
     final isDir = _embyItemIsDir(item);
-    final isImage = !isDir && _embyTypeIsImage(item.type);
+    final isImage = embyNativeItemIsImage(item);
     return _UiItem(
       account: account,
       item: item,
@@ -630,6 +773,23 @@ class _EmbyExclusiveFavoritesPageState
       isImage: isImage,
       coverUrl: _coverUrlFor(client, item, maxWidth: maxWidth),
     );
+  }
+
+  void _onFavoriteChanged(_UiItem item, bool isFavorite) {
+    if (!mounted) return;
+    final accountId = item.account.id;
+    final favorites = _favorites
+        .where((favorite) =>
+            favorite.account.id != accountId ||
+            favorite.item.id != item.item.id)
+        .toList();
+    if (isFavorite) {
+      favorites.add(item);
+      favorites.sort((a, b) => naturalTitleCompare(a.title, b.title));
+    }
+    _favoriteRevisions.update(accountId, (value) => value + 1,
+        ifAbsent: () => 1);
+    setState(() => _favorites = favorites);
   }
 
   // ignore: unused_element
@@ -1016,6 +1176,7 @@ class _EmbyExclusiveFavoritesPageState
     if (account == null || client == null || reader == null) return;
 
     if (!mounted || token != _reloadToken) return;
+    final favoriteRevision = _favoriteRevisions[id];
     setState(() {
       _loadError = null;
       _loading = true;
@@ -1051,8 +1212,10 @@ class _EmbyExclusiveFavoritesPageState
             _resume, id, uniqResume);
         _nextUp = EmbyExclusiveStateHelpers.replaceItemsForAccount(
             _nextUp, id, nextUp);
-        _favorites = EmbyExclusiveStateHelpers.replaceItemsForAccount(
-            _favorites, id, uniqFav);
+        if (_favoriteRevisions[id] == favoriteRevision) {
+          _favorites = EmbyExclusiveStateHelpers.replaceItemsForAccount(
+              _favorites, id, uniqFav);
+        }
         _sections = EmbyExclusiveStateHelpers.replaceSectionsForAccount(
             _sections, id, sections);
         _loadedAccountIds.add(id);
@@ -1284,6 +1447,7 @@ class _EmbyExclusiveFavoritesPageState
           folderId: folderId,
           favoritesMode: favoritesMode,
           initialSeed: preparedSeed,
+          onFavoriteChanged: _onFavoriteChanged,
         ),
       ),
     );
@@ -1305,6 +1469,7 @@ class _EmbyExclusiveFavoritesPageState
           folderId: '',
           favoritesMode: true,
           initialSeed: seed,
+          onFavoriteChanged: _onFavoriteChanged,
         ),
       ),
     );
@@ -1369,6 +1534,7 @@ class _EmbyExclusiveFavoritesPageState
           account: item.account,
           seriesId: item.item.id.trim(),
           seedSeries: item.item,
+          onFavoriteChanged: _onFavoriteChanged,
         ),
       ),
     );
@@ -1638,9 +1804,8 @@ class _EmbyExclusiveFavoritesPageState
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () => _openItem(item, pool: pool),
-      onLongPress: embyNativeItemIsVideo(item.item)
-          ? () => unawaited(_showVideoInfoOnLongPress(context, item, _palette))
-          : null,
+      onLongPress:
+          _mediaLongPressAction(context, item, _palette, _onFavoriteChanged),
       child: SizedBox(
         width: computedWidth,
         child: Column(
@@ -1730,6 +1895,7 @@ class _EmbyExclusiveFavoritesPageState
 
   void _onHomeTabChanged(_EmbyHomeTab tab) {
     if (_homeTab == tab) return;
+    if (_homeTab == _EmbyHomeTab.search) FocusScope.of(context).unfocus();
     setState(() => _homeTab = tab);
     final selected = (_selectedAccountId ?? '').trim();
     if (selected.isNotEmpty && !_loadedAccountIds.contains(selected)) {
@@ -1742,15 +1908,12 @@ class _EmbyExclusiveFavoritesPageState
 
   void _onPrimaryTabSwipe(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
-    if (velocity.abs() < 260) return;
-    if (_homeTab == _EmbyHomeTab.search) return;
-
-    if (velocity < 0 && _homeTab == _EmbyHomeTab.home) {
-      _onHomeTabChanged(_EmbyHomeTab.favorites);
-      return;
-    }
-    if (velocity > 0 && _homeTab == _EmbyHomeTab.favorites) {
-      _onHomeTabChanged(_EmbyHomeTab.home);
+    final direction =
+        _homeSwipeDistance.abs() >= 64 ? _homeSwipeDistance : velocity;
+    if (_homeSwipeDistance.abs() < 64 && velocity.abs() < 260) return;
+    final next = _homeTab.index + (direction < 0 ? 1 : -1);
+    if (next >= 0 && next < _EmbyHomeTab.values.length) {
+      _onHomeTabChanged(_EmbyHomeTab.values[next]);
     }
   }
 
@@ -1769,11 +1932,6 @@ class _EmbyExclusiveFavoritesPageState
   }
 
   Widget _homeTabBar() {
-    const order = <_EmbyHomeTab>[
-      _EmbyHomeTab.home,
-      _EmbyHomeTab.favorites,
-      _EmbyHomeTab.search,
-    ];
     return lg.GlassTabBar.bottom(
       tabs: const [
         lg.GlassTab(
@@ -1791,8 +1949,8 @@ class _EmbyExclusiveFavoritesPageState
           label: '\u641c\u7d22',
         ),
       ],
-      selectedIndex: order.indexOf(_homeTab),
-      onTabSelected: (i) => _onHomeTabChanged(order[i]),
+      selectedIndex: _homeTab.index,
+      onTabSelected: (i) => _onHomeTabChanged(_EmbyHomeTab.values[i]),
       barHeight: 58,
       verticalPadding: 12,
       horizontalPadding: 24,
@@ -1972,8 +2130,8 @@ class _EmbyExclusiveFavoritesPageState
                   onPressed: onMore,
                   child: Text(
                     moreLabel,
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.primary),
                   ),
                 ),
             ],
@@ -2143,6 +2301,8 @@ class _EmbyExclusiveFavoritesPageState
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: () => _openItemDetails(it),
+                  onLongPress:
+                      _mediaLongPressAction(context, it, p, _onFavoriteChanged),
                 ),
               ),
             ),
@@ -2238,6 +2398,8 @@ class _EmbyExclusiveFavoritesPageState
           return InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: () => _openItem(item, pool: items),
+            onLongPress: _mediaLongPressAction(
+                context, item, _palette, _onFavoriteChanged),
             child: SizedBox(
               width: 228,
               child: Column(
@@ -2476,6 +2638,7 @@ class _EmbyExclusiveFavoritesPageState
       return RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
+          key: PageStorageKey(_homeTab),
           cacheExtent: 1200,
           physics: _kEmbyScrollPhysics,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 26),
@@ -2568,6 +2731,7 @@ class _EmbyExclusiveFavoritesPageState
             const SizedBox(height: 12),
             if (_homeTab == _EmbyHomeTab.search) ...[
               TextField(
+                controller: _searchController,
                 style: TextStyle(color: _palette.text),
                 onChanged: (v) {
                   setState(() => _query = v);
@@ -2734,6 +2898,9 @@ class _EmbyExclusiveFavoritesPageState
             bottom: false,
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
+              onHorizontalDragStart: (_) => _homeSwipeDistance = 0,
+              onHorizontalDragUpdate: (details) =>
+                  _homeSwipeDistance += details.primaryDelta ?? 0,
               onHorizontalDragEnd: _onPrimaryTabSwipe,
               child: Padding(
                 // Keep the last row of content clear of the floating bar.
@@ -2827,6 +2994,13 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
   }
 
   _EmbyPalette get _palette => _embyPalette();
+
+  void _onFavoriteChanged(_UiItem item, bool isFavorite) {
+    widget.onFavoriteChanged(item, isFavorite);
+    if (mounted && widget.favoritesMode) {
+      unawaited(_reload(forceRefresh: true));
+    }
+  }
 
   bool _isResumableItem(EmbyItem item) {
     final played = item.playedPercentage ?? 0;
@@ -3078,7 +3252,7 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
 
   _UiItem _toUiItem(EmbyItem item, {int maxWidth = 420}) {
     final isDir = _embyItemIsDir(item);
-    final isImage = !isDir && _embyTypeIsImage(item.type);
+    final isImage = embyNativeItemIsImage(item);
     final isMovieDir = isDir && _looksLikeMovieFolderItem(item);
     final rawCover = _coverUrlFor(_client, item, maxWidth: maxWidth);
     var cover =
@@ -3866,6 +4040,7 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
           title: _displayTitle(item),
           folderId: folderId,
           initialSeed: seed,
+          onFavoriteChanged: _onFavoriteChanged,
         ),
       ),
     );
@@ -3873,6 +4048,7 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
 
   Future<void> _reload({bool forceRefresh = false}) async {
     await _loadDisplaySettingsForCurrentFolder();
+    if (!mounted) return;
     _moviePrewarmRunToken++;
     _movieFolderPrimaryMisses.clear();
     _topTabTouchedSinceReload = false;
@@ -3898,7 +4074,7 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
         preferPriority: _applyEntryTopTabPriority && !_topTabTouchedSinceReload,
       );
       final previousTopTab = _topTab;
-      if (!mounted) return;
+      if (!mounted || token != _coverHydrationToken) return;
       setState(() {
         _items = stage.directItems;
         _recursiveVideos = stage.recursiveVideos;
@@ -3962,7 +4138,7 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
         }
       }());
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || token != _coverHydrationToken) return;
       setState(() {
         _loadError = e;
         _libraryKind = _LibraryKind.unknown;
@@ -3984,6 +4160,7 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
             account: widget.account,
             seriesId: item.item.id.trim(),
             seedSeries: item.item,
+            onFavoriteChanged: _onFavoriteChanged,
           ),
         ),
       );
@@ -4012,6 +4189,7 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
             account: widget.account,
             seriesId: seriesId,
             seedSeries: seedSeries,
+            onFavoriteChanged: _onFavoriteChanged,
           ),
         ),
       );
@@ -4178,8 +4356,8 @@ class _EmbyExclusiveFolderPageState extends State<_EmbyExclusiveFolderPage> {
           backgroundColor: _palette.bg,
           appBar: lg.GlassAppBar(
             leading: lg.GlassButton(
-              icon: Icon(Icons.arrow_back_ios_new_rounded,
-                  color: _palette.text),
+              icon:
+                  Icon(Icons.arrow_back_ios_new_rounded, color: _palette.text),
               onTap: () => Navigator.maybePop(context),
               width: 40,
               height: 40,
@@ -4365,11 +4543,13 @@ class _EmbySeriesDetailPage extends StatefulWidget {
   final EmbyAccount account;
   final String seriesId;
   final EmbyItem seedSeries;
+  final _EmbyFavoriteChanged onFavoriteChanged;
 
   const _EmbySeriesDetailPage({
     required this.account,
     required this.seriesId,
     required this.seedSeries,
+    required this.onFavoriteChanged,
   });
 
   @override
@@ -4663,6 +4843,7 @@ class _EmbySeriesDetailPageState extends State<_EmbySeriesDetailPage> {
           account: widget.account,
           seriesId: season.item.id.trim(),
           seedSeries: season.item,
+          onFavoriteChanged: widget.onFavoriteChanged,
         ),
       ),
     );
@@ -4682,6 +4863,7 @@ class _EmbySeriesDetailPageState extends State<_EmbySeriesDetailPage> {
           account: widget.account,
           title: title,
           folderId: id,
+          onFavoriteChanged: widget.onFavoriteChanged,
         ),
       ),
     );

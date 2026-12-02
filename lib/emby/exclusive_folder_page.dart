@@ -6,11 +6,13 @@ class _EmbyExclusiveFolderPage extends StatefulWidget {
   final String folderId;
   final bool favoritesMode;
   final _FolderPageSeed? initialSeed;
+  final _EmbyFavoriteChanged onFavoriteChanged;
 
   const _EmbyExclusiveFolderPage({
     required this.account,
     required this.title,
     required this.folderId,
+    required this.onFavoriteChanged,
     this.favoritesMode = false,
     this.initialSeed,
   });

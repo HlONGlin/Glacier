@@ -85,6 +85,13 @@ class EmbyReadCoordinator {
     required this.accountId,
   });
 
+  Future<List<EmbyItem>> _listBrowsableFavorites() async {
+    final items = await client.listFavorites(includeItemTypes: null);
+    return items
+        .where(embyNativeItemIsBrowsableFavorite)
+        .toList(growable: false);
+  }
+
   static void clearAccountCaches(String accountId) {
     final prefix = '${accountId.trim()}/';
     _homeCache.removeWhere((key, _) => key.startsWith(prefix));
@@ -93,6 +100,15 @@ class EmbyReadCoordinator {
     _folderDirectInflight.removeWhere((key, _) => key.startsWith(prefix));
     _folderDeepCache.removeWhere((key, _) => key.startsWith(prefix));
     _folderDeepInflight.removeWhere((key, _) => key.startsWith(prefix));
+  }
+
+  static void invalidateFavorites(String accountId) {
+    final homeKey = '$accountId/home-core';
+    final folderKey = '$accountId/folder:__favorites__';
+    _homeCache.remove(homeKey);
+    _homeInflight.remove(homeKey);
+    _folderDirectCache.remove(folderKey);
+    _folderDirectInflight.remove(folderKey);
   }
 
   static void _trimTimedCache<T>(
@@ -122,12 +138,13 @@ class EmbyReadCoordinator {
       if (shared != null) return await shared;
     }
 
-    final fut = () async {
+    late final Future<EmbyHomeCoreSnapshot> fut;
+    fut = () async {
       final loaded = await Future.wait<_ReadAttempt<List<EmbyItem>>>([
         _attemptList(() => client.listViews().timeout(timeout)),
         _attemptList(() => client.listResumeItems(limit: 20).timeout(timeout)),
         _attemptList(
-          () => client.listFavorites().timeout(const Duration(seconds: 8)),
+          () => _listBrowsableFavorites().timeout(const Duration(seconds: 8)),
         ),
       ]);
       for (final result in loaded) {
@@ -138,18 +155,17 @@ class EmbyReadCoordinator {
         resume: loaded[1].value,
         favorites: loaded[2].value,
       );
-      _homeCache[key] = _Timed<EmbyHomeCoreSnapshot>(snap);
-      _trimTimedCache(
-        _homeCache,
-        maxEntries: _kMaxHomeCacheEntries,
-      );
+      if (identical(_homeInflight[key], fut)) {
+        _homeCache[key] = _Timed<EmbyHomeCoreSnapshot>(snap);
+        _trimTimedCache(_homeCache, maxEntries: _kMaxHomeCacheEntries);
+      }
       return snap;
     }();
     _homeInflight[key] = fut;
     try {
       return await fut;
     } finally {
-      _homeInflight.remove(key);
+      if (identical(_homeInflight[key], fut)) _homeInflight.remove(key);
     }
   }
 
@@ -183,7 +199,8 @@ class EmbyReadCoordinator {
         _folderDirectInflight[key] = fut;
         try {
           directBundle = await fut;
-          if (directBundle.snapshot.error == null) {
+          if (identical(_folderDirectInflight[key], fut) &&
+              directBundle.snapshot.error == null) {
             _folderDirectCache[key] = _Timed<_DirectFolderBundle>(directBundle);
             _trimTimedCache(
               _folderDirectCache,
@@ -191,9 +208,18 @@ class EmbyReadCoordinator {
             );
           }
         } finally {
-          _folderDirectInflight.remove(key);
+          if (identical(_folderDirectInflight[key], fut)) {
+            _folderDirectInflight.remove(key);
+          }
         }
       }
+    }
+
+    if (favoritesMode) {
+      return EmbyFolderReadPlan(
+        immediate: directBundle.snapshot,
+        recursiveMedia: Future.value(directBundle.snapshot.directMedia),
+      );
     }
 
     final deepCached = _folderDeepCache[key];
@@ -216,7 +242,6 @@ class EmbyReadCoordinator {
 
     final deepFuture = _collectRecursiveMedia(
       folderId: normalizedId,
-      favoritesMode: favoritesMode,
       rootItems: directBundle.snapshot.directItems,
       kind: directBundle.snapshot.libraryKind,
     ).then((value) {
@@ -294,7 +319,7 @@ class EmbyReadCoordinator {
 
     if (favoritesMode) {
       final result = await _attemptList(
-        () => client.listFavorites().timeout(timeout),
+        () => _listBrowsableFavorites().timeout(timeout),
       );
       directItems = result.value;
       readError = result.error;
@@ -359,14 +384,13 @@ class EmbyReadCoordinator {
 
   Future<EmbyMediaSplit> _collectRecursiveMedia({
     required String folderId,
-    required bool favoritesMode,
     required List<EmbyItem> rootItems,
     required EmbyLibraryKindSignal kind,
   }) async {
     // Prefer a single recursive server query to avoid client-side folder-chain
     // explosion in movie/series libraries with category->movie double nesting.
     Object? recursiveError;
-    if (!favoritesMode && folderId.isNotEmpty) {
+    if (folderId.isNotEmpty) {
       final include = _recursiveIncludeItemTypesForHint(hint: kind);
       var recursive = await _attemptList(
         () => client

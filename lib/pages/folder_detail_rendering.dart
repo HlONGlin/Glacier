@@ -1,30 +1,62 @@
 part of '../pages.dart';
 
-List<({int start, int end, bool isDirectory})> _folderGalleryRows(
-    List<Entry> entries, int columns) {
-  final rows = <({int start, int end, bool isDirectory})>[];
+typedef _FolderGalleryRow = ({
+  int start,
+  int end,
+  bool compactDirectory,
+  bool fullBleed,
+});
+
+const _landscapeGalleryImageWidth = 1920;
+
+bool _isImageEntry(Entry e) {
+  if (e.isDir) return false;
+  if (e.typeKey == 'emby_image') return true;
+  if (e.isEmby) return false;
+  if (e.isWebDav) return _isImgName(e.name);
+  if (e.localPath != null) return isPageImagePath(e.localPath!);
+  return _isImgName(e.name);
+}
+
+List<_FolderGalleryRow> _folderGalleryRows(
+  List<Entry> entries,
+  int columns, {
+  required bool landscape,
+}) {
+  final rows = <_FolderGalleryRow>[];
+  final directoriesOnly = entries.every((entry) => entry.isDir);
   var start = 0;
   while (start < entries.length) {
-    final isDirectory = entries[start].isDir;
+    final compactDirectory = entries[start].isDir && !directoriesOnly;
+    final fullBleed =
+        landscape && (directoriesOnly || _isImageEntry(entries[start]));
     var end = start + 1;
-    if (!isDirectory) {
+    if (!compactDirectory && !fullBleed) {
       while (end < entries.length &&
           end - start < columns &&
-          !entries[end].isDir) {
+          (directoriesOnly || !entries[end].isDir) &&
+          !(landscape && _isImageEntry(entries[end]))) {
         end++;
       }
     }
-    rows.add((start: start, end: end, isDirectory: isDirectory));
+    rows.add((
+      start: start,
+      end: end,
+      compactDirectory: compactDirectory,
+      fullBleed: fullBleed,
+    ));
     start = end;
   }
   return rows;
 }
 
-double _folderGalleryRowSpacing(bool isDirectory) => isDirectory ? 6 : 12;
+double _folderGalleryRowSpacing(bool compactDirectory) =>
+    compactDirectory ? 6 : 12;
 
-double _folderGalleryRowHeight(bool isDirectory, double width,
-    SliverGridDelegateWithFixedCrossAxisCount layout) {
-  if (isDirectory) return 64;
+double _folderGalleryRowHeight(_FolderGalleryRow row, double width,
+    SliverGridDelegateWithFixedCrossAxisCount layout, double viewportHeight) {
+  if (row.fullBleed) return viewportHeight;
+  if (row.compactDirectory) return 64;
   final columns = layout.crossAxisCount;
   final spacing = layout.crossAxisSpacing;
   return _gridRowStride(width, columns, spacing, layout.childAspectRatio) -
@@ -123,12 +155,13 @@ extension _FolderDetailRendering on _FolderDetailPageState {
     required Widget errorFallback,
     Map<String, String>? headers,
     BoxFit fit = BoxFit.cover,
+    int cacheWidth = 720,
   }) {
     return CachedNetworkImage(
       imageUrl: url,
       httpHeaders: headers,
       fit: fit,
-      memCacheWidth: 720,
+      memCacheWidth: cacheWidth,
       fadeInDuration: const Duration(milliseconds: 160),
       fadeOutDuration: const Duration(milliseconds: 80),
       placeholder: (_, __) => errorFallback,
@@ -211,7 +244,9 @@ extension _FolderDetailRendering on _FolderDetailPageState {
       final width = max(0.0, constraints.maxWidth - 24);
       final layout = _folderGridLayout(width);
       final galleryRows = mode == ViewMode.gallery
-          ? _folderGalleryRows(entries, layout.crossAxisCount)
+          ? _folderGalleryRows(entries, layout.crossAxisCount,
+              landscape:
+                  MediaQuery.orientationOf(context) == Orientation.landscape)
           : null;
       final content = CustomScrollView(
         controller: _scrollController,
@@ -225,7 +260,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
           ),
           SliverPadding(
             padding: EdgeInsets.symmetric(
-              horizontal: 12,
+              horizontal: galleryRows == null ? 12 : 0,
               vertical: mode == ViewMode.list ? 8 : 12,
             ),
             sliver: mode == ViewMode.list
@@ -251,18 +286,34 @@ extension _FolderDetailRendering on _FolderDetailPageState {
                         itemCount: galleryRows.length,
                         itemExtentBuilder: (i, _) {
                           if (i >= galleryRows.length) return null;
-                          final isDirectory = galleryRows[i].isDirectory;
+                          final row = galleryRows[i];
                           return _folderGalleryRowHeight(
-                                  isDirectory, width, layout) +
-                              _folderGalleryRowSpacing(isDirectory);
+                                  row, width, layout, constraints.maxHeight) +
+                              _folderGalleryRowSpacing(row.compactDirectory);
                         },
                         itemBuilder: (_, i) {
                           final row = galleryRows[i];
+                          if (row.fullBleed) {
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                bottom: _folderGalleryRowSpacing(false),
+                              ),
+                              child: itemWithAnchor(
+                                row.start,
+                                _cardItem(
+                                    entries[row.start], entries, imgs, vids,
+                                    fullBleed: true),
+                              ),
+                            );
+                          }
                           return Padding(
-                            padding: EdgeInsets.only(
-                              bottom: _folderGalleryRowSpacing(row.isDirectory),
+                            padding: EdgeInsets.fromLTRB(
+                              12,
+                              0,
+                              12,
+                              _folderGalleryRowSpacing(row.compactDirectory),
                             ),
-                            child: row.isDirectory
+                            child: row.compactDirectory
                                 ? itemWithAnchor(
                                     row.start,
                                     _galleryDirectoryRow(entries[row.start],
@@ -286,7 +337,10 @@ extension _FolderDetailRendering on _FolderDetailPageState {
                                                       entries[row.start + col],
                                                       entries,
                                                       imgs,
-                                                      vids),
+                                                      vids,
+                                                      fillCover: entries[
+                                                              row.start + col]
+                                                          .isDir),
                                                 )
                                               : const SizedBox.shrink(),
                                         ),
@@ -404,23 +458,47 @@ extension _FolderDetailRendering on _FolderDetailPageState {
     );
   }
 
-  Widget _embyThumb(Entry e) {
-    final url = e.embyCoverUrl;
-    if (url == null || url.trim().isEmpty) {
-      return const _CoverPlaceholder();
-    }
+  Widget _folderImagePreview(Widget image,
+      {required String keySeed, required bool fullBleed}) {
     return _fadeInPreview(
-      _ProportionalPreviewBox(
-        child: _animatedNetworkImage(
-          url,
-          errorFallback: const _CoverPlaceholder(),
-        ),
-      ),
-      keySeed: url,
+      fullBleed
+          ? SizedBox.expand(child: image)
+          : _ProportionalPreviewBox(child: image),
+      keySeed: keySeed,
     );
   }
 
-  Widget _webDavThumb(Entry e) {
+  Widget _embyCoverPreview(
+    String url, {
+    required bool fill,
+    required Widget errorFallback,
+  }) {
+    if (url.trim().isEmpty) return errorFallback;
+    final uri = Uri.tryParse(url);
+    final previewUrl = fill && uri != null
+        ? uri.replace(queryParameters: {
+            ...uri.queryParameters,
+            'maxWidth': '$_landscapeGalleryImageWidth',
+          }).toString()
+        : url;
+    return _folderImagePreview(
+      _animatedNetworkImage(
+        previewUrl,
+        cacheWidth: fill ? _landscapeGalleryImageWidth : 720,
+        errorFallback: errorFallback,
+      ),
+      keySeed: previewUrl,
+      fullBleed: fill,
+    );
+  }
+
+  Widget _embyThumb(Entry e, {bool fullBleed = false}) => _embyCoverPreview(
+        e.embyCoverUrl ?? '',
+        fill: fullBleed,
+        errorFallback: const _CoverPlaceholder(),
+      );
+
+  Widget _webDavThumb(Entry e, {bool fullBleed = false}) {
     if (e.isDir) return const _FolderPreviewBox();
 
     final accId = e.wdAccountId;
@@ -438,15 +516,15 @@ extension _FolderDetailRendering on _FolderDetailPageState {
 
     if (_isImgName(e.name)) {
       final uri = client.resolveHref(href);
-      return _fadeInPreview(
-        _ProportionalPreviewBox(
-          child: _animatedNetworkImage(
-            uri.toString(),
-            headers: acc.authHeaders,
-            errorFallback: const _CoverPlaceholder(),
-          ),
+      return _folderImagePreview(
+        _animatedNetworkImage(
+          uri.toString(),
+          headers: acc.authHeaders,
+          cacheWidth: fullBleed ? _landscapeGalleryImageWidth : 720,
+          errorFallback: const _CoverPlaceholder(),
         ),
         keySeed: uri.toString(),
+        fullBleed: fullBleed,
       );
     }
 
@@ -468,15 +546,13 @@ extension _FolderDetailRendering on _FolderDetailPageState {
         future: fut,
         builder: (_, snap) {
           if (snap.data != null) {
-            return _fadeInPreview(
-              _ProportionalPreviewBox(
-                child: _animatedImageFile(
-                  snap.data!,
-                  fit: BoxFit.cover,
-                  errorFallback: const _VideoPlaceholder(),
-                ),
+            return _folderImagePreview(
+              _animatedImageFile(
+                snap.data!,
+                errorFallback: const _VideoPlaceholder(),
               ),
               keySeed: snap.data!.path,
+              fullBleed: fullBleed,
             );
           }
           return const _VideoPlaceholder();
@@ -487,64 +563,28 @@ extension _FolderDetailRendering on _FolderDetailPageState {
     return const _CoverPlaceholder();
   }
 
-  Widget _embyFolderThumb(Entry e) {
-    final url = e.embyCoverUrl;
-    if (url != null && url.trim().isNotEmpty) {
-      return _fadeInPreview(
-        _ProportionalPreviewBox(
-          child: _animatedNetworkImage(
-            url,
-            errorFallback: Container(
-              decoration: BoxDecoration(
-                color: AppThemeColors.placeholder,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Center(
-                  child: Icon(Icons.video_library_outlined, size: 28)),
-            ),
-          ),
-        ),
-        keySeed: url,
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppThemeColors.placeholder,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Center(
-        child: Icon(Icons.video_library_outlined, size: 28),
-      ),
-    );
-  }
-
-  Widget _entryDirThumb(Entry e) {
+  Widget _entryDirThumb(Entry e, {bool fill = false}) {
     if (!e.isDir) return const _CoverPlaceholder();
+    final placeholder = _FolderCoverPlaceholder(large: fill);
+
+    Widget coverOrPlaceholder() => e.isEmby
+        ? _embyCoverPreview(e.embyCoverUrl ?? '',
+            fill: fill, errorFallback: placeholder)
+        : placeholder;
 
     return FutureBuilder<_CoverInfo?>(
       future: _getFolderCoverInfo(e),
       builder: (context, snap) {
         final info = snap.data;
-        if (info == null) {
-          if (e.isEmby) return _embyFolderThumb(e);
-          return const _FolderCoverPlaceholder();
-        }
+        if (info == null) return coverOrPlaceholder();
 
         if (info.source == 'emby') {
           final url = (info.embyCoverUrl ?? '').trim();
-          if (url.isNotEmpty) {
-            return _fadeInPreview(
-              _ProportionalPreviewBox(
-                child: _animatedNetworkImage(
-                  url,
-                  errorFallback: _embyFolderThumb(e),
-                ),
-              ),
-              keySeed: url,
-            );
-          }
-          return _embyFolderThumb(e);
+          if (url.isEmpty) return coverOrPlaceholder();
+          return _embyCoverPreview(url,
+              fill: fill,
+              errorFallback:
+                  url == e.embyCoverUrl ? placeholder : coverOrPlaceholder());
         }
 
         if (info.source == 'webdav') {
@@ -559,38 +599,19 @@ extension _FolderDetailRendering on _FolderDetailPageState {
             wdRelPath: info.wdRelPath,
             wdHref: info.wdHref,
           );
-          return _webDavThumb(mockEntry);
+          return _webDavThumb(mockEntry, fullBleed: fill);
         }
 
-        if (info.isVideo) {
-          return _fadeInPreview(
-            _ProportionalPreviewBox(
-              child: VideoThumbImage(videoPath: info.localPath!),
-            ),
-            keySeed: info.localPath,
-          );
-        }
-        return _fadeInPreview(
-          _ProportionalPreviewBox(
-            child: _animatedImageFile(
-              File(info.localPath!),
-              fit: BoxFit.cover,
-              errorFallback: const _FolderCoverPlaceholder(),
-            ),
-          ),
-          keySeed: info.localPath,
+        final path = info.localPath!;
+        return _folderImagePreview(
+          info.isVideo
+              ? VideoThumbImage(videoPath: path)
+              : _animatedImageFile(File(path), errorFallback: placeholder),
+          keySeed: path,
+          fullBleed: fill,
         );
       },
     );
-  }
-
-  bool _isImageEntry(Entry e) {
-    if (e.isDir) return false;
-    if (e.typeKey == 'emby_image') return true;
-    if (e.isEmby) return false;
-    if (e.isWebDav) return _isImgName(e.name);
-    if (e.localPath != null) return isPageImagePath(e.localPath!);
-    return _isImgName(e.name);
   }
 
   String _entryKindLabel(Entry e) =>
@@ -741,9 +762,10 @@ extension _FolderDetailRendering on _FolderDetailPageState {
     );
   }
 
-  Widget _cardItem(Entry e, List<Entry> visibleEntries, List<String> imgs,
-      List<String> vids) {
-    final radius = BorderRadius.circular(14);
+  Widget _cardItem(
+      Entry e, List<Entry> visibleEntries, List<String> imgs, List<String> vids,
+      {bool fullBleed = false, bool fillCover = false}) {
+    final radius = fullBleed ? BorderRadius.zero : BorderRadius.circular(14);
 
     if (e.isLoading) {
       return Card(
@@ -800,27 +822,26 @@ extension _FolderDetailRendering on _FolderDetailPageState {
     final selectable = _isEntrySelectable(e);
 
     if (e.isDir) {
-      preview = _entryDirThumb(e);
+      preview = _entryDirThumb(e, fill: fullBleed || fillCover);
       badge = e.isWebDav ? Icons.cloud_outlined : Icons.folder_outlined;
     } else if (e.isEmby) {
-      preview = _embyThumb(e);
+      preview = _embyThumb(e, fullBleed: fullBleed);
       badge = Icons.video_library_outlined;
     } else if (e.isWebDav) {
-      preview = _webDavThumb(e);
+      preview = _webDavThumb(e, fullBleed: fullBleed);
       badge = _isImgName(e.name)
           ? Icons.image_outlined
           : (_isVidName(e.name)
               ? Icons.play_circle_outline
               : Icons.insert_drive_file_outlined);
     } else if (e.localPath != null && isPageImagePath(e.localPath!)) {
-      preview = _fadeInPreview(
-        _ProportionalPreviewBox(
-          child: _animatedImageFile(
-            File(e.localPath!),
-            errorFallback: const _CoverPlaceholder(),
-          ),
+      preview = _folderImagePreview(
+        _animatedImageFile(
+          File(e.localPath!),
+          errorFallback: const _CoverPlaceholder(),
         ),
-        keySeed: e.localPath,
+        keySeed: e.localPath!,
+        fullBleed: fullBleed,
       );
       badge = Icons.image_outlined;
     } else if (e.localPath != null && isPageVideoPath(e.localPath!)) {
@@ -837,6 +858,7 @@ extension _FolderDetailRendering on _FolderDetailPageState {
     }
 
     return Card(
+      margin: fullBleed ? EdgeInsets.zero : null,
       elevation: 1,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
@@ -858,92 +880,110 @@ extension _FolderDetailRendering on _FolderDetailPageState {
             visibleEntries: visibleEntries, imgs: imgs, vids: vids),
         borderRadius: radius,
         child: LayoutBuilder(builder: (context, constraints) {
-          return Column(
-            children: [
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: preview),
-                    if (selected)
-                      Positioned(
-                        left: 8,
-                        top: 8,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.check,
-                              size: 14, color: Colors.white),
-                        ),
-                      ),
-                    if (_selectionMode && selectable && !selected)
-                      Positioned(
-                        left: 8,
-                        top: 8,
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.32),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.circle_outlined,
-                              size: 14, color: Colors.white),
-                        ),
-                      ),
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(999)),
-                        child: Icon(badge, size: 16, color: Colors.white),
+          final caption = ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: Text(
+                      e.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: fullBleed ? Colors.white : null,
                       ),
                     ),
-                  ],
+                  ),
+                  Flexible(
+                    child: Text(
+                      _entrySubtitle(e, includeSize: false),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color:
+                            fullBleed ? Colors.white70 : AppThemeColors.subtext,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+          final artwork = Stack(
+            children: [
+              Positioned.fill(child: preview),
+              if (selected)
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child:
+                        const Icon(Icons.check, size: 14, color: Colors.white),
+                  ),
+                ),
+              if (_selectionMode && selectable && !selected)
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.32),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.circle_outlined,
+                        size: 14, color: Colors.white),
+                  ),
+                ),
+              Positioned(
+                right: 8,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(999)),
+                  child: Icon(badge, size: 16, color: Colors.white),
                 ),
               ),
-              ConstrainedBox(
-                constraints:
-                    BoxConstraints(maxHeight: constraints.maxHeight / 2),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  heightFactor: 1,
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            e.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            _entrySubtitle(e, includeSize: false),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 11, color: AppThemeColors.subtext),
-                          ),
-                        ),
-                      ],
+              if (fullBleed)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Colors.black87],
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
+                      child: caption,
                     ),
                   ),
                 ),
-              ),
             ],
+          );
+          if (fullBleed) return artwork;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [Expanded(child: artwork), caption],
           );
         }),
       ),
@@ -965,7 +1005,9 @@ extension _FolderDetailRendering on _FolderDetailPageState {
 
 /// 文件夹封面占位（用于没有找到媒体文件时）
 class _FolderCoverPlaceholder extends StatelessWidget {
-  const _FolderCoverPlaceholder();
+  final bool large;
+
+  const _FolderCoverPlaceholder({this.large = false});
 
   @override
   Widget build(BuildContext context) {
@@ -985,7 +1027,8 @@ class _FolderCoverPlaceholder extends StatelessWidget {
       ),
       child: Center(
         child: Icon(Icons.folder_outlined,
-            color: scheme.onSurface.withValues(alpha: 0.55), size: 26),
+            color: scheme.onSurface.withValues(alpha: 0.55),
+            size: large ? 48 : 26),
       ),
     );
   }

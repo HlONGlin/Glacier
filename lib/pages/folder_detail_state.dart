@@ -126,11 +126,13 @@ class _FolderDetailPageState extends State<_FolderDetailPageHost> {
     final layout = _folderGridLayout(width);
     if (_active.viewMode == ViewMode.gallery) {
       var offset = header + 12;
-      final rows = _folderGalleryRows(entries, layout.crossAxisCount);
+      final rows = _folderGalleryRows(entries, layout.crossAxisCount,
+          landscape: size.width > size.height);
       for (final row in rows) {
         if (index < row.end) return offset;
-        offset += _folderGalleryRowHeight(row.isDirectory, width, layout) +
-            _folderGalleryRowSpacing(row.isDirectory);
+        offset += _folderGalleryRowHeight(row, width, layout,
+                _scrollController.position.viewportDimension) +
+            _folderGalleryRowSpacing(row.compactDirectory);
       }
       return offset;
     }

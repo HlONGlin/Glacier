@@ -75,6 +75,12 @@ bool embyNativeItemIsEpisode(EmbyItem item) {
   return embyNativeTypeIsEpisode(item.type);
 }
 
+bool embyNativeItemIsBrowsableFavorite(EmbyItem item) =>
+    embyNativeItemIsVideo(item) ||
+    embyNativeItemIsImage(item) ||
+    embyNativeTypeIsSeries(item.type) ||
+    embyNativeTypeIsSeason(item.type);
+
 bool embyNativeItemIsVideo(EmbyItem item) {
   if (embyNativeItemIsFolder(item) || embyNativeItemIsImage(item)) return false;
   final mediaType = _normMediaType(item.mediaType);

@@ -843,8 +843,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               _SettingsSwitchTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                title: const Text('长按 Emby 视频显示媒体信息'),
-                subtitle: const Text('在 Emby 专用收藏夹中长按视频海报，查看分辨率、时长、大小和比特率'),
+                title: const Text('媒体信息页显示视频详细参数'),
+                subtitle: const Text('显示分辨率、时长、大小和比特率'),
                 value: _embyVideoLongPressDetailsEnabled,
                 onChanged: (v) async {
                   setState(() => _embyVideoLongPressDetailsEnabled = v);

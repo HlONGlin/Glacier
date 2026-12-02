@@ -301,9 +301,8 @@ extension _EmbyExclusiveFolderPageUi on _EmbyExclusiveFolderPageState {
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () => _openItem(item, pool: shown),
-      onLongPress: embyNativeItemIsVideo(item.item)
-          ? () => unawaited(_showVideoInfoOnLongPress(context, item, _palette))
-          : null,
+      onLongPress:
+          _mediaLongPressAction(context, item, _palette, _onFavoriteChanged),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.transparent,

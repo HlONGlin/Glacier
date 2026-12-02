@@ -1008,7 +1008,34 @@ class EmbyClient {
     return EmbyLoginResult(accessToken: token, userId: uid, userName: uname);
   }
 
-  Future<List<EmbyItem>> listFavorites({bool lightweight = false}) async {
+  Future<bool> isItemFavorite(String itemId) async {
+    await validateToken();
+    final id = Uri.encodeComponent(itemId.trim());
+    final data = await _getJson(_u('/Users/${account.userId}/Items/$id'));
+    final userData = data['UserData'];
+    if (userData is Map) return userData['IsFavorite'] == true;
+    throw const FormatException('Emby 未返回收藏状态');
+  }
+
+  Future<void> setItemFavorite(String itemId, bool isFavorite) async {
+    await validateToken();
+    final id = Uri.encodeComponent(itemId.trim());
+    final uri = _u('/Users/${account.userId}/FavoriteItems/$id');
+    final response = await _sendRequest(
+      isFavorite ? 'POST' : 'DELETE',
+      uri,
+      headers: {'X-Emby-Token': account.apiKey},
+    );
+    await response.drain<void>();
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Emby 收藏请求失败（HTTP ${response.statusCode}）');
+    }
+  }
+
+  Future<List<EmbyItem>> listFavorites({
+    bool lightweight = false,
+    String? includeItemTypes = 'Movie,Episode,Video',
+  }) async {
     await validateToken();
 
     // ✅ 兼容性：部分服务端/版本可能不支持在列表接口里返回 MediaSources，
@@ -1018,7 +1045,7 @@ class EmbyClient {
       final uri = _u('/Users/${account.userId}/Items', <String, String>{
         'Recursive': 'true',
         'Filters': 'IsFavorite',
-        'IncludeItemTypes': 'Movie,Episode,Video',
+        if (includeItemTypes != null) 'IncludeItemTypes': includeItemTypes,
         'Fields': fields,
         'SortBy': 'SortName',
         'SortOrder': 'Ascending',

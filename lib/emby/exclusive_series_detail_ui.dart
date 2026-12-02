@@ -95,6 +95,8 @@ extension _EmbySeriesDetailUi on _EmbySeriesDetailPageState {
     return InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: () => _playEpisode(ep, pool: playlist),
+      onLongPress:
+          _mediaLongPressAction(context, ep, p, widget.onFavoriteChanged),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
@@ -281,6 +283,8 @@ extension _EmbySeriesDetailUi on _EmbySeriesDetailPageState {
           return InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: () => _playEpisode(ep, pool: playlist),
+            onLongPress:
+                _mediaLongPressAction(context, ep, p, widget.onFavoriteChanged),
             child: SizedBox(
               width: 182,
               child: Column(
@@ -361,6 +365,8 @@ extension _EmbySeriesDetailUi on _EmbySeriesDetailPageState {
           return InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: () => _openSeason(season),
+            onLongPress: _mediaLongPressAction(
+                context, season, p, widget.onFavoriteChanged),
             child: SizedBox(
               width: 112,
               child: Column(
